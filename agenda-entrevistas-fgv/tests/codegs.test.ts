@@ -252,3 +252,11 @@ describe('scripts/Code.gs — aba Grupos_Lote (colar os e-mails do grupo)', () =
     expect(r.candidatos['AL G1'][0].nome).toBe('Carla Mendes');
   });
 });
+
+describe('scripts/Code.gs — Grupos_Lote sem nenhuma reserva', () => {
+  it('a aba é criada na primeira leitura do app mesmo com a aba Reservas vazia', () => {
+    const gs = carregarCodeGs({});
+    gs.get({ action: 'list' });
+    expect(gs.abas.Grupos_Lote.linhas).toHaveLength(96);
+  });
+});
