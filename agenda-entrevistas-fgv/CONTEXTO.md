@@ -26,7 +26,7 @@ React + TypeScript + Tailwind CSS 4 + Vite 6. Testes com Vitest (63 testes). Exc
 | `scripts/Code.gs` | backend Google Apps Script |
 
 ## 3. Grade
-5 dias (07/12 segunda a 11/12 sexta, ano 2026) × 5 faixas (`09h00-10h00`, `10h10-11h10`, `14h00-15h00`, `15h10-16h10`, `16h20-17h20`)
+5 dias (14/12 segunda a 18/12 sexta, ano 2026) × 5 faixas (`09h00-10h00`, `10h10-11h10`, `14h00-15h00`, `15h10-16h10`, `16h20-17h20`)
 × 4 bancas simultâneas (A–D) = **100 bancas** (`SLOT-001` a `SLOT-100`).
 - **D1:** Alagoas AL G1–G17 e Acre AC G1–G3
 - **D2:** Piauí PI G1–G20

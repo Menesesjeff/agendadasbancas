@@ -51,7 +51,7 @@ describe('fluxo do participante (UI, modo local)', () => {
     fireEvent.click(slot('SLOT-001'));
     fireEvent.click(slot('SLOT-005'));
     expect(screen.getByRole('button', { name: 'Confirmar Seleção (2)' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Remover 07/12 · 09h00-10h00 · Banca A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remover 14/12 · 09h00-10h00 · Banca A' }));
     expect(screen.getByRole('button', { name: 'Confirmar Seleção (1)' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
     expect(screen.getByRole('button', { name: 'Confirmar Seleção (0)' })).toBeTruthy();

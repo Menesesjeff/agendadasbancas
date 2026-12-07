@@ -3,11 +3,11 @@ import type { Banca, Dia, Estado, Faixa, Slot } from '../lib/types';
 export const CAPACIDADE_POR_BANCA = 2;
 
 export const DIAS: Dia[] = [
-  { id: 'D1', data: '07/12', semana: 'segunda' },
-  { id: 'D2', data: '08/12', semana: 'terça' },
-  { id: 'D3', data: '09/12', semana: 'quarta' },
-  { id: 'D4', data: '10/12', semana: 'quinta' },
-  { id: 'D5', data: '11/12', semana: 'sexta' },
+  { id: 'D1', data: '14/12', semana: 'segunda' },
+  { id: 'D2', data: '15/12', semana: 'terça' },
+  { id: 'D3', data: '16/12', semana: 'quarta' },
+  { id: 'D4', data: '17/12', semana: 'quinta' },
+  { id: 'D5', data: '18/12', semana: 'sexta' },
 ];
 
 export const FAIXAS: Faixa[] = [
@@ -32,7 +32,7 @@ export const ESTADOS: Record<Estado, { nome: string; de: string; ate: string; te
  * Grade exata: [dia][faixa] = rótulos das bancas A, B, C, D.
  */
 const MATRIZ: string[][][] = [
-  // D1 — 07/12 (segunda)
+  // D1 — 14/12 (segunda)
   [
     ['AL G1', 'AL G2', 'AL G3', 'AL G4'],
     ['AL G5', 'AL G6', 'AL G7', 'AL G8'],
@@ -40,7 +40,7 @@ const MATRIZ: string[][][] = [
     ['AL G13', 'AL G14', 'AL G15', 'AL G16'],
     ['AL G17', 'AC G1', 'AC G2', 'AC G3'],
   ],
-  // D2 — 08/12 (terça)
+  // D2 — 15/12 (terça)
   [
     ['PI G1', 'PI G2', 'PI G3', 'PI G4'],
     ['PI G5', 'PI G6', 'PI G7', 'PI G8'],
@@ -48,7 +48,7 @@ const MATRIZ: string[][][] = [
     ['PI G13', 'PI G14', 'PI G15', 'PI G16'],
     ['PI G17', 'PI G18', 'PI G19', 'PI G20'],
   ],
-  // D3 — 09/12 (quarta)
+  // D3 — 16/12 (quarta)
   [
     ['SE G1', 'SE G2', 'SE G3', 'SE G4'],
     ['SE G5', 'SE G6', 'SE G7', 'SE G8'],
@@ -56,7 +56,7 @@ const MATRIZ: string[][][] = [
     ['SE G13', 'SE G14', 'SE G15', 'SE G16'],
     ['SE G17', 'SE G18', 'SE G19', 'SE G20'],
   ],
-  // D4 — 10/12 (quinta)
+  // D4 — 17/12 (quinta)
   [
     ['SE G21', 'SE G22', 'SE G23', 'SE G24'],
     ['SE G25', 'SE G26', 'SE G27', 'SE G28'],
@@ -64,7 +64,7 @@ const MATRIZ: string[][][] = [
     ['SE G33', 'SE G34', 'SE G35', 'SE G36'],
     ['SE G37', 'SE G38', 'SE G39', 'SE G40'],
   ],
-  // D5 — 11/12 (sexta)
+  // D5 — 18/12 (sexta)
   [
     ['SE G41', 'SE G42', 'SE G43', 'SE G44'],
     ['SE G45', 'SE G46', 'SE G47', 'SE G48'],
@@ -111,7 +111,7 @@ export function slotEm(diaId: string, faixaId: string, banca: Banca): Slot {
   return SLOTS.find((s) => s.diaId === diaId && s.faixaId === faixaId && s.banca === banca)!;
 }
 
-/** Texto curto para chips: "07/12 · 09h00-10h00 · Banca A" */
+/** Texto curto para chips: "14/12 · 09h00-10h00 · Banca A" */
 export function descreverSlot(slotId: string): string {
   const s = SLOT_POR_ID[slotId];
   if (!s) return slotId;

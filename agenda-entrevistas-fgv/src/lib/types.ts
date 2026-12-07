@@ -3,7 +3,7 @@ export type Banca = 'A' | 'B' | 'C' | 'D';
 
 export interface Dia {
   id: string; // D1..D5
-  data: string; // 07/12
+  data: string; // 14/12
   semana: string; // segunda
 }
 

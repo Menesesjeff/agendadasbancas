@@ -19,7 +19,7 @@ describe('grade de bancas', () => {
   it('usa as faixas e dias exatos', () => {
     expect(FAIXAS.map((f) => f.label)).toEqual(['09h00-10h00', '10h10-11h10', '14h00-15h00', '15h10-16h10', '16h20-17h20']);
     expect(DIAS.map((d) => `${d.data} ${d.semana}`)).toEqual([
-      '07/12 segunda', '08/12 terça', '09/12 quarta', '10/12 quinta', '11/12 sexta',
+      '14/12 segunda', '15/12 terça', '16/12 quarta', '17/12 quinta', '18/12 sexta',
     ]);
   });
 
@@ -56,7 +56,7 @@ describe('grade de bancas', () => {
   });
 
   it('descreve slots de forma legível', () => {
-    expect(descreverSlot('SLOT-001')).toBe('07/12 · 09h00-10h00 · Banca A');
+    expect(descreverSlot('SLOT-001')).toBe('14/12 · 09h00-10h00 · Banca A');
     expect(descreverSlot('X')).toBe('X');
   });
 });
