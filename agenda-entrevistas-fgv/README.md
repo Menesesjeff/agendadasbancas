@@ -213,7 +213,9 @@ banca de cada um.
 - Em **NomesCandidatos (opcional)**, coloque os nomes na mesma ordem (um por linha ou separados por
   ponto e vírgula). Sem nome, o app mostra o e-mail.
 - Os dois avaliadores da banca passam a ver esses candidatos em **Minhas Bancas**.
-- Em **LinkTeams (opcional)**, cole o link da reunião do Teams do grupo: aparece o botão
+- **NomeEventoTeams** traz, por fórmula, o título da reunião pronto para copiar no Teams
+  (ex.: `BANCA CNCA AL G1`). É o mesmo título usado na aba `Agenda_Teams`.
+- Em **LinkTeams**, cole o link da reunião do Teams do grupo: aparece o botão
   **Entrar na Sala Teams** para os avaliadores da banca.
 
 ### Alternativa: aba `Candidatos`

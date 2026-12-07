@@ -56,7 +56,8 @@ var CAB_CANDIDATOS = ['Grupo', 'Nome', 'Email'];
 var ABA_LINKS = 'Teams_Links';
 var CAB_LINKS = ['SlotId', 'Grupo', 'LinkTeams'];
 var ABA_LOTE = 'Grupos_Lote';
-var CAB_LOTE = ['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)', 'LinkTeams (opcional)'];
+var CAB_LOTE = ['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)', 'NomeEventoTeams', 'LinkTeams'];
+var PREFIXO_EVENTO = 'BANCA CNCA ';
 var ABA_AVALIACOES = 'Avaliacoes';
 var CAB_AVALIACOES = [
   'Timestamp', 'SlotId', 'Grupo', 'Candidato', 'EmailCandidato', 'AvaliadorEmail', 'AvaliadorNome',
@@ -342,7 +343,7 @@ function montarAgenda_(reservas, candidatos) {
     var emails = aval.map(function (r) { return r.email; }).concat(cand.map(function (c) { return c.email; }));
     linhas.push([
       s.id,
-      'Banca ' + s.banca + ' — ' + rotulo + ' — ' + s.dia.data + ' ' + s.faixa.label.split('-')[0],
+      PREFIXO_EVENTO + rotulo, // mesmo título da coluna NomeEventoTeams da Grupos_Lote
       t.inicio,
       t.fim,
       s.dia.data,
@@ -525,9 +526,18 @@ function extrairEmails_(celula) {
 /** Cria a aba Grupos_Lote já com uma linha por grupo (só se ela estiver vazia). */
 function prepararAbaLote_() {
   var sh = abaComCabecalho_(ABA_LOTE, CAB_LOTE);
-  var ultimaCol = CAB_LOTE.length;
-  if (!texto_(sh.getRange(1, ultimaCol, 1, 1).getValues()[0][0])) {
-    sh.getRange(1, ultimaCol, 1, 1).setValues([[CAB_LOTE[ultimaCol - 1]]]); // abas criadas antes da coluna LinkTeams
+  // Abas criadas por versões anteriores: acrescenta no fim as colunas que faltarem (pelo nome).
+  var largura = Math.max(sh.getLastColumn ? sh.getLastColumn() : CAB_LOTE.length, 1);
+  var existentes = sh.getRange(1, 1, 1, largura).getValues()[0].map(chaveCabecalho_);
+  while (existentes.length > 0 && !existentes[existentes.length - 1]) existentes.pop(); // ignora células vazias no fim
+  largura = existentes.length;
+  if (existentes.indexOf('linkteamsopcional') >= 0) existentes.push('linkteams');
+  for (var c = 0; c < CAB_LOTE.length; c++) {
+    if (existentes.indexOf(chaveCabecalho_(CAB_LOTE[c])) < 0) {
+      largura++;
+      sh.getRange(1, largura, 1, 1).setValues([[CAB_LOTE[c]]]);
+      existentes.push(chaveCabecalho_(CAB_LOTE[c]));
+    }
   }
   if (sh.getLastRow() > 1) return sh;
   var linhas = [];
@@ -535,7 +545,9 @@ function prepararAbaLote_() {
   for (var i = 0; i < ids.length; i++) {
     var s = SLOTS[ids[i]];
     if (s.estado === 'Livre') continue;
-    linhas.push([rotuloSlot_(s), s.dia.data + ' (' + s.dia.semana + ')', s.faixa.label, s.banca, '', '', '']);
+    var linha = linhas.length + 2;
+    linhas.push([rotuloSlot_(s), s.dia.data + ' (' + s.dia.semana + ')', s.faixa.label, s.banca, '', '',
+      '="' + PREFIXO_EVENTO + '"&A' + linha, '']);
   }
   sh.getRange(2, 1, linhas.length, CAB_LOTE.length).setValues(linhas);
   tentar_(function () {
@@ -562,7 +574,7 @@ function lerLinks_() {
   // Link colado direto na linha do grupo, na aba Grupos_Lote
   var lote = lerTabela_(ABA_LOTE, CAB_LOTE);
   for (var j = 0; j < lote.length; j++) {
-    var urlLote = texto_(lote[j].linkteamsopcional);
+    var urlLote = texto_(lote[j].linkteams || lote[j].linkteamsopcional);
     var grupoLote = normalizarGrupo_(lote[j].grupo);
     if (grupoLote && /^https?:\/\//i.test(urlLote) && !links.porGrupo[grupoLote]) links.porGrupo[grupoLote] = urlLote;
   }
