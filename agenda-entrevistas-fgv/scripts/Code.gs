@@ -509,7 +509,8 @@ function lerCandidatos_() {
   for (var j = 0; j < lote.length; j++) {
     var grupo = normalizarGrupo_(lote[j].grupo);
     var emails = extrairEmails_(lote[j].emailscandidatos);
-    var nomes = texto_(lote[j].nomescandidatosopcional).split(/\s*[\n;]\s*/).filter(function (n) { return n; });
+    // Nomes: um por linha, ou separados por ponto e vírgula ou vírgula (na mesma ordem dos e-mails)
+    var nomes = texto_(lote[j].nomescandidatosopcional).split(/\s*[\n;,]\s*/).filter(function (n) { return n; });
     for (var k = 0; k < emails.length; k++) incluir(grupo, nomes[k] || '', emails[k]);
   }
   return mapa;
