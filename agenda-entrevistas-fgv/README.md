@@ -242,7 +242,8 @@ exige `ADMIN_TOKEN` configurado com a senha da coordenação.
 
 ## 8. Página de consulta do candidato
 
-Link para enviar aos candidatos: **https://menesesjeff.github.io/agendadasbancas/#/candidato**
+Link para enviar aos candidatos: **https://menesesjeff.github.io/agendadasbancas/candidato**
+(endereço curto, sem `#`, que abre a página `#/candidato`)
 
 O candidato digita o e-mail de inscrição e vê:
 - o dia e o horário (Brasília);
