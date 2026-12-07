@@ -329,3 +329,36 @@ describe('scripts/Code.gs — nomes separados por vírgula', () => {
     ]);
   });
 });
+
+describe('scripts/Code.gs — consulta do candidato', () => {
+  it('devolve só o horário, a banca e o link do próprio e-mail (sem notas nem avaliadores)', () => {
+    const gs = carregarCodeGs({});
+    gs.post({ action: 'reserve', nome: 'Ana Lima', email: 'ana@fgv.br', slotIds: ['SLOT-006'] });
+    gs.get({ action: 'list' });
+    const linha = gs.abas.Grupos_Lote.linhas.find((l) => l[0] === 'AL G6')!;
+    linha[4] = 'c1@x.com; c2@x.com';
+    linha[5] = 'Carla Souza; Diego Lima';
+    linha[7] = 'https://teams.microsoft.com/l/al6';
+    gs.post({
+      action: 'salvarAvaliacao',
+      avaliacao: { ...ficha(), slotId: 'SLOT-006', grupo: 'AL G6', emailCandidato: 'c1@x.com' },
+    });
+    const r = gs.get({ action: 'candidato', email: ' C1@X.com ' });
+    expect(r).toEqual({
+      ok: true,
+      bancas: [
+        {
+          slotId: 'SLOT-006', grupo: 'AL G6', nome: 'Carla Souza', dia: '14/12', semana: 'segunda',
+          horario: '10h10-11h10', banca: 'B', nomeEvento: 'BANCA CNCA AL G6', linkTeams: 'https://teams.microsoft.com/l/al6',
+        },
+      ],
+    });
+    expect(JSON.stringify(r)).not.toMatch(/ana@fgv\.br|Ana Lima|totalPontos|apto/i);
+  });
+
+  it('e-mail que não está em nenhum grupo volta sem bancas; e-mail inválido dá erro', () => {
+    const gs = carregarCodeGs({});
+    expect(gs.get({ action: 'candidato', email: 'ninguem@x.com' })).toEqual({ ok: true, bancas: [] });
+    expect(gs.get({ action: 'candidato', email: 'xx' }).ok).toBe(false);
+  });
+});
