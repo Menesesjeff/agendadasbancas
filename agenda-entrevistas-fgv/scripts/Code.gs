@@ -134,6 +134,7 @@ function doGet(e) {
   try {
     var acao = (e && e.parameter && e.parameter.action) || 'list';
     if (acao === 'list') {
+      tentar_(prepararAbaLote_); // garante a aba Grupos_Lote, mesmo sem reservas ainda
       var reservas = lerReservas_();
       var email = String((e.parameter && e.parameter.email) || '').trim().toLowerCase();
       var dados = dadosDoAvaliador_(email, reservas);
