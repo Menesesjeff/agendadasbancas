@@ -55,11 +55,15 @@ function criarPlanilha() {
   };
 }
 
-function carregarCodeGs(props: Record<string, string> = {}) {
+function carregarCodeGs(props: Record<string, string> = {}, locale?: string) {
   const planilha = criarPlanilha();
   let uuid = 0;
   const sandbox: Record<string, unknown> = {
-    SpreadsheetApp: { getActiveSpreadsheet: () => planilha.ss, flush() {}, getUi: () => ({}) },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => (locale ? { ...planilha.ss, getSpreadsheetLocale: () => locale } : planilha.ss),
+      flush() {},
+      getUi: () => ({}),
+    },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: {
       MimeType: { JSON: 'json' },
@@ -208,9 +212,9 @@ describe('scripts/Code.gs — aba Grupos_Lote (colar os e-mails do grupo)', () =
     const gs = carregarCodeGs({ ADMIN_TOKEN: 'segredo' });
     (gs.sandbox.configurar as () => void)();
     const lote = gs.abas.Grupos_Lote.linhas;
-    expect(lote[0]).toEqual(['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)']);
+    expect(lote[0]).toEqual(['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)', 'LinkTeams (opcional)']);
     expect(lote).toHaveLength(96);
-    expect(lote[1]).toEqual(['AL G1', '14/12 (segunda)', '09h00-10h00', 'A', '', '']);
+    expect(lote[1]).toEqual(['AL G1', '14/12 (segunda)', '09h00-10h00', 'A', '', '', '']);
     expect(lote.some((l) => String(l[0]).includes('Livre'))).toBe(false);
   });
 
@@ -258,5 +262,36 @@ describe('scripts/Code.gs — Grupos_Lote sem nenhuma reserva', () => {
     const gs = carregarCodeGs({});
     gs.get({ action: 'list' });
     expect(gs.abas.Grupos_Lote.linhas).toHaveLength(96);
+  });
+});
+
+describe('scripts/Code.gs — link do Teams e localidade da planilha', () => {
+  it('link colado na coluna LinkTeams da Grupos_Lote chega aos avaliadores do grupo', () => {
+    const gs = carregarCodeGs({});
+    gs.post({ action: 'reserve', nome: 'Ana Lima', email: 'ana@fgv.br', slotIds: ['SLOT-001'] });
+    gs.get({ action: 'list' });
+    gs.abas.Grupos_Lote.linhas[1][6] = ' https://teams.microsoft.com/l/abc ';
+    expect(gs.get({ action: 'list', email: 'ana@fgv.br' }).links.porGrupo).toEqual({ 'AL G1': 'https://teams.microsoft.com/l/abc' });
+  });
+
+  it('a fórmula da Agenda_Teams usa ";" em planilhas pt_BR e "," em inglês', () => {
+    const br = carregarCodeGs({}, 'pt_BR');
+    (br.sandbox.configurar as () => void)();
+    expect(br.abas.Agenda_Teams.linhas[1][15]).toBe(
+      '=IFERROR(VLOOKUP($A2;Teams_Links!$A:$C;3;FALSE);IFERROR(VLOOKUP($I2;Teams_Links!$B:$C;2;FALSE);""))',
+    );
+    const en = carregarCodeGs({}, 'en_US');
+    (en.sandbox.configurar as () => void)();
+    expect(en.abas.Agenda_Teams.linhas[1][15]).toBe(
+      '=IFERROR(VLOOKUP($A2,Teams_Links!$A:$C,3,FALSE),IFERROR(VLOOKUP($I2,Teams_Links!$B:$C,2,FALSE),""))',
+    );
+  });
+
+  it('abas Grupos_Lote antigas (sem a coluna LinkTeams) ganham o cabeçalho', () => {
+    const gs = carregarCodeGs({});
+    (gs.sandbox.configurar as () => void)();
+    gs.abas.Grupos_Lote.linhas[0][6] = '';
+    gs.get({ action: 'list' });
+    expect(gs.abas.Grupos_Lote.linhas[0][6]).toBe('LinkTeams (opcional)');
   });
 });
