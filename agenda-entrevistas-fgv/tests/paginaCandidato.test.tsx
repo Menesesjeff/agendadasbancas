@@ -13,10 +13,11 @@ async function consultarCom(resposta: BancaCandidato[] | Error, email = 'carla@x
     if (resposta instanceof Error) throw resposta;
     return resposta;
   });
-  render(<PaginaCandidato consultar={consultar} />);
+  render(<PaginaCandidato consultar={consultar} esperasMs={[1, 1]} />);
   fireEvent.change(screen.getByPlaceholderText('nome@exemplo.com'), { target: { value: email } });
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Consultar meu horário' }));
+    await new Promise((r) => setTimeout(r, 30));
   });
   return consultar;
 }
@@ -69,5 +70,49 @@ describe('página de consulta do candidato', () => {
     });
     const r = await new ClienteAppsScript('https://script.google.com/x/exec', fetcher as unknown as typeof fetch).consultarCandidato(' Carla@X.com ');
     expect(r[0]).toMatchObject({ grupo: 'AL G6', linkTeams: '' });
+  });
+});
+
+describe('nova tentativa automática', () => {
+  it('comNovasTentativas: tenta de novo até dar certo, e desiste após as tentativas', async () => {
+    const { comNovasTentativas } = await import('../src/lib/tentativas');
+    const esperas: number[] = [];
+    const esperar = async (ms: number) => void esperas.push(ms);
+    let n = 0;
+    const ok = await comNovasTentativas(async () => (++n < 3 ? Promise.reject(new Error('cheio')) : 'ok'), { esperar });
+    expect(ok).toBe('ok');
+    expect(n).toBe(3);
+    expect(esperas).toEqual([2000, 4000]);
+    await expect(comNovasTentativas(async () => Promise.reject(new Error('fora')), { esperar })).rejects.toThrow('fora');
+  });
+
+  it('a página tenta de novo sozinha e mostra o resultado sem erro para o candidato', async () => {
+    let chamadas = 0;
+    const consultar = vi.fn(async () => {
+      chamadas++;
+      if (chamadas < 3) throw new Error('Service invoked too many times');
+      return [banca];
+    });
+    render(<PaginaCandidato consultar={consultar} esperasMs={[1, 1]} />);
+    fireEvent.change(screen.getByPlaceholderText('nome@exemplo.com'), { target: { value: 'carla@x.com' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Consultar meu horário' }));
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(consultar).toHaveBeenCalledTimes(3);
+    expect(screen.getByText('Olá, Carla!')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('só mostra o aviso de erro depois das 3 tentativas', async () => {
+    const consultar = vi.fn(async () => Promise.reject(new Error('rede')));
+    render(<PaginaCandidato consultar={consultar} esperasMs={[1, 1]} />);
+    fireEvent.change(screen.getByPlaceholderText('nome@exemplo.com'), { target: { value: 'carla@x.com' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Consultar meu horário' }));
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(consultar).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole('alert').textContent).toMatch(/Não foi possível consultar/);
   });
 });

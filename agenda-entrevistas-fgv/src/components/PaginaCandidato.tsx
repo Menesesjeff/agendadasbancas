@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CONFIG } from '../config';
 import { emailValido } from '../lib/regras';
+import { comNovasTentativas } from '../lib/tentativas';
 import { armazenamentoLocal, CHAVES } from '../services/armazenamento';
 import { ClienteAppsScript, type BancaCandidato } from '../services/appsScript';
 import { LogoFGV } from './Cabecalho';
@@ -29,15 +30,18 @@ export async function consultarCandidatoPadrao(email: string): Promise<BancaCand
 
 type Estado =
   | { tipo: 'inicio' }
-  | { tipo: 'carregando' }
+  | { tipo: 'carregando'; tentativa: number }
   | { tipo: 'resultado'; bancas: BancaCandidato[] }
   | { tipo: 'erro'; mensagem: string };
 
 /** Página pública (#/candidato): o candidato digita o e-mail e vê o horário da sua banca. */
 export function PaginaCandidato({
   consultar = consultarCandidatoPadrao,
+  esperasMs = [2000, 4000],
 }: {
   consultar?: (email: string) => Promise<BancaCandidato[]>;
+  /** Esperas entre as novas tentativas automáticas (padrão: 2 s e 4 s, até 3 tentativas). */
+  esperasMs?: number[];
 }) {
   const [email, setEmail] = useState(() => armazenamentoLocal.ler<string>(CHAVE_EMAIL, ''));
   const [estado, setEstado] = useState<Estado>({ tipo: 'inicio' });
@@ -49,9 +53,14 @@ export function PaginaCandidato({
     setTocou(true);
     if (invalido) return;
     armazenamentoLocal.gravar(CHAVE_EMAIL, email.trim());
-    setEstado({ tipo: 'carregando' });
+    setEstado({ tipo: 'carregando', tentativa: 1 });
     try {
-      setEstado({ tipo: 'resultado', bancas: await consultar(email) });
+      // Muitos acessos ao mesmo tempo podem recusar uma consulta: tenta de novo sozinho antes de mostrar erro.
+      const bancas = await comNovasTentativas(() => consultar(email), {
+        esperasMs,
+        aoTentarDeNovo: (tentativa) => setEstado({ tipo: 'carregando', tentativa }),
+      });
+      setEstado({ tipo: 'resultado', bancas });
     } catch {
       setEstado({ tipo: 'erro', mensagem: 'Não foi possível consultar agora. Verifique sua conexão e tente de novo.' });
     }
@@ -100,7 +109,11 @@ export function PaginaCandidato({
             disabled={estado.tipo === 'carregando'}
             className="w-full rounded-lg bg-fgv-marinho px-4 py-3 text-sm font-bold text-white shadow hover:bg-fgv-azul disabled:opacity-60"
           >
-            {estado.tipo === 'carregando' ? 'Consultando…' : 'Consultar meu horário'}
+            {estado.tipo === 'carregando'
+              ? estado.tentativa > 1
+                ? 'Consultando… tentando de novo'
+                : 'Consultando…'
+              : 'Consultar meu horário'}
           </button>
           <p className="text-xs text-slate-500">Use o mesmo e-mail informado na inscrição. Horários de Brasília.</p>
         </form>
