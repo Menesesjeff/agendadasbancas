@@ -212,9 +212,10 @@ describe('scripts/Code.gs — aba Grupos_Lote (colar os e-mails do grupo)', () =
     const gs = carregarCodeGs({ ADMIN_TOKEN: 'segredo' });
     (gs.sandbox.configurar as () => void)();
     const lote = gs.abas.Grupos_Lote.linhas;
-    expect(lote[0]).toEqual(['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)', 'LinkTeams (opcional)']);
+    expect(lote[0]).toEqual(['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)', 'NomeEventoTeams', 'LinkTeams']);
     expect(lote).toHaveLength(96);
-    expect(lote[1]).toEqual(['AL G1', '14/12 (segunda)', '09h00-10h00', 'A', '', '', '']);
+    expect(lote[1]).toEqual(['AL G1', '14/12 (segunda)', '09h00-10h00', 'A', '', '', '="BANCA CNCA "&A2', '']);
+    expect(lote[95][6]).toBe('="BANCA CNCA "&A96');
     expect(lote.some((l) => String(l[0]).includes('Livre'))).toBe(false);
   });
 
@@ -270,7 +271,7 @@ describe('scripts/Code.gs — link do Teams e localidade da planilha', () => {
     const gs = carregarCodeGs({});
     gs.post({ action: 'reserve', nome: 'Ana Lima', email: 'ana@fgv.br', slotIds: ['SLOT-001'] });
     gs.get({ action: 'list' });
-    gs.abas.Grupos_Lote.linhas[1][6] = ' https://teams.microsoft.com/l/abc ';
+    gs.abas.Grupos_Lote.linhas[1][7] = ' https://teams.microsoft.com/l/abc ';
     expect(gs.get({ action: 'list', email: 'ana@fgv.br' }).links.porGrupo).toEqual({ 'AL G1': 'https://teams.microsoft.com/l/abc' });
   });
 
@@ -290,8 +291,26 @@ describe('scripts/Code.gs — link do Teams e localidade da planilha', () => {
   it('abas Grupos_Lote antigas (sem a coluna LinkTeams) ganham o cabeçalho', () => {
     const gs = carregarCodeGs({});
     (gs.sandbox.configurar as () => void)();
-    gs.abas.Grupos_Lote.linhas[0][6] = '';
+    // versão anterior: só 6 colunas
+    gs.abas.Grupos_Lote.linhas[0].length = 6;
     gs.get({ action: 'list' });
-    expect(gs.abas.Grupos_Lote.linhas[0][6]).toBe('LinkTeams (opcional)');
+    expect(gs.abas.Grupos_Lote.linhas[0].slice(6)).toEqual(['NomeEventoTeams', 'LinkTeams']);
+  });
+
+  it('aceita a coluna de link com o nome antigo "LinkTeams (opcional)" (ou com espaço no fim)', () => {
+    const gs = carregarCodeGs({});
+    gs.post({ action: 'reserve', nome: 'Ana Lima', email: 'ana@fgv.br', slotIds: ['SLOT-001'] });
+    gs.get({ action: 'list' });
+    gs.abas.Grupos_Lote.linhas[0][7] = 'LinkTeams (opcional)';
+    gs.abas.Grupos_Lote.linhas[1][7] = 'https://teams.microsoft.com/l/x';
+    expect(gs.get({ action: 'list', email: 'ana@fgv.br' }).links.porGrupo['AL G1']).toBe('https://teams.microsoft.com/l/x');
+    gs.abas.Grupos_Lote.linhas[0][7] = 'LinkTeams ';
+    expect(gs.get({ action: 'list', email: 'ana@fgv.br' }).links.porGrupo['AL G1']).toBe('https://teams.microsoft.com/l/x');
+  });
+
+  it('o título na Agenda_Teams é o mesmo nome do evento (BANCA CNCA + grupo)', () => {
+    const gs = carregarCodeGs({});
+    (gs.sandbox.configurar as () => void)();
+    expect(gs.abas.Agenda_Teams.linhas[1][1]).toBe('BANCA CNCA AL G1');
   });
 });
