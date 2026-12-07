@@ -145,6 +145,19 @@ export function normalizarDadosBancas(json: Record<string, unknown>): { dados: D
   };
 }
 
+/** O que a página do candidato recebe: só dados da própria banca. */
+export interface BancaCandidato {
+  slotId: string;
+  grupo: string;
+  nome: string;
+  dia: string;
+  semana: string;
+  horario: string;
+  banca: string;
+  nomeEvento: string;
+  linkTeams: string;
+}
+
 type Fetch = typeof fetch;
 
 export class ClienteAppsScript {
@@ -216,6 +229,23 @@ export class ClienteAppsScript {
       body: JSON.stringify({ action: 'resultados', token }),
     });
     return { candidatos: normalizarCandidatos(json.candidatos), avaliacoes: normalizarListaAvaliacoes(json.avaliacoes) };
+  }
+
+  /** Página do candidato: horário, banca e link do Teams de um e-mail de candidato. */
+  async consultarCandidato(email: string): Promise<BancaCandidato[]> {
+    const json = await this.requisitar(undefined, `action=candidato&email=${encodeURIComponent(email.trim().toLowerCase())}&t=${Date.now()}`);
+    if (!Array.isArray(json.bancas)) return [];
+    return (json.bancas as Record<string, unknown>[]).map((b) => ({
+      slotId: String(b.slotId ?? ''),
+      grupo: String(b.grupo ?? ''),
+      nome: String(b.nome ?? ''),
+      dia: String(b.dia ?? ''),
+      semana: String(b.semana ?? ''),
+      horario: String(b.horario ?? ''),
+      banca: String(b.banca ?? ''),
+      nomeEvento: String(b.nomeEvento ?? ''),
+      linkTeams: /^https?:\/\//i.test(String(b.linkTeams ?? '')) ? String(b.linkTeams) : '',
+    }));
   }
 
   async reservar(participante: Participante, slotIds: string[]): Promise<ResultadoReserva> {

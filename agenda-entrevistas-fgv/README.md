@@ -240,6 +240,19 @@ Na Área da Coordenação, aba **Resultados & Ranking**:
 Essa aba lê **todas** as avaliações pela ação protegida `resultados` do Apps Script. Por isso, ela
 exige `ADMIN_TOKEN` configurado com a senha da coordenação.
 
+## 8. Página de consulta do candidato
+
+Link para enviar aos candidatos: **https://menesesjeff.github.io/agendadasbancas/#/candidato**
+
+O candidato digita o e-mail de inscrição e vê:
+- o dia e o horário (Brasília);
+- o grupo e a banca;
+- o nome da reunião (`BANCA CNCA …`);
+- o botão **Entrar na Sala Teams**, quando o link já estiver na `Grupos_Lote`.
+
+A consulta (`GET ?action=candidato&email=`) devolve **só os dados desse e-mail**: sem notas,
+avaliações ou nomes de avaliadores. Os dados vêm das abas `Grupos_Lote` e `Candidatos`.
+
 ## Regras de negócio
 
 | # | Regra | Onde está |

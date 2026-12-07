@@ -21,6 +21,8 @@
  *   POST { action:'salvarAvaliacao', avaliacao:{...} }
  *                                             -> { ok, avaliacao, editada, avaliacoes }
  *   POST { action:'resultados', token }       -> { ok, candidatos, avaliacoes }  (todos)
+ *   GET  ?action=candidato&email=x            -> { ok, bancas: [...] }  (página do candidato:
+ *        só o horário/banca/link desse e-mail; sem notas nem nomes de avaliadores)
  *
  * As escritas rodam sob LockService (bloqueio do script), então duas pessoas
  * clicando ao mesmo tempo nunca ultrapassam a capacidade de 2 por banca.
@@ -142,6 +144,7 @@ function doGet(e) {
       return json_({ ok: true, reservas: reservas, candidatos: dados.candidatos, links: dados.links, avaliacoes: dados.avaliacoes });
     }
     if (acao === 'ping') return json_({ ok: true, ts: new Date().toISOString() });
+    if (acao === 'candidato') return json_(consultarCandidato_(String((e.parameter && e.parameter.email) || '')));
     return json_({ ok: false, error: 'Ação desconhecida: ' + acao });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message ? err.message : err) });
@@ -745,4 +748,39 @@ function resultados_(corpo) {
   if (!esperado) return { ok: false, error: 'Configure a propriedade ADMIN_TOKEN no Apps Script para liberar os resultados.' };
   if (String(corpo.token || '') !== esperado) return { ok: false, error: 'Não autorizado.' };
   return { ok: true, candidatos: lerCandidatos_(), avaliacoes: semLinha_(lerAvaliacoes_()) };
+}
+
+// ----------------------------------------------------------------------------
+// Página do candidato: consulta do próprio horário pelo e-mail
+// ----------------------------------------------------------------------------
+/** Bancas em que o e-mail aparece como candidato (aba Grupos_Lote ou Candidatos). */
+function consultarCandidato_(emailBruto) {
+  var email = texto_(emailBruto).toLowerCase();
+  if (!EMAIL_RE.test(email)) return { ok: false, error: 'Informe um e-mail válido.' };
+  var candidatos = lerCandidatos_();
+  var links = lerLinks_();
+  var bancas = [];
+  var ids = Object.keys(SLOTS).sort();
+  for (var i = 0; i < ids.length; i++) {
+    var s = SLOTS[ids[i]];
+    if (s.estado === 'Livre') continue;
+    var grupo = normalizarGrupo_(rotuloSlot_(s));
+    var lista = candidatos[grupo] || [];
+    for (var j = 0; j < lista.length; j++) {
+      if (lista[j].email !== email) continue;
+      bancas.push({
+        slotId: s.id,
+        grupo: grupo,
+        nome: lista[j].nome,
+        dia: s.dia.data,
+        semana: s.dia.semana,
+        horario: s.faixa.label,
+        banca: s.banca,
+        nomeEvento: PREFIXO_EVENTO + grupo,
+        linkTeams: links.porSlot[s.id] || links.porGrupo[grupo] || ''
+      });
+      break;
+    }
+  }
+  return { ok: true, bancas: bancas };
 }
