@@ -26,7 +26,10 @@
  * clicando ao mesmo tempo nunca ultrapassam a capacidade de 2 por banca.
  *
  * INTEGRAÇÃO COM O MICROSOFT TEAMS (via Power Automate)
- *   - Aba "Candidatos": a coordenação preenche Grupo (ex.: "AL G1") | Nome | Email.
+ *   - Aba "Grupos_Lote" (MAIS PRÁTICA): já vem com uma linha por grupo; basta colar os 5
+ *     e-mails do grupo numa célula (um por linha, ou separados por vírgula/;). Nomes opcionais.
+ *   - Aba "Candidatos" (alternativa): Grupo (ex.: "AL G1") | Nome | Email, um por linha.
+ *     As duas abas são somadas (sem duplicar o mesmo e-mail no mesmo grupo).
  *   - Aba "Agenda_Teams": gerada automaticamente, 1 linha por banca, com início/fim
  *     (horário de Brasília) e os e-mails de avaliadores + candidatos.
  *     ProntaParaCriar = "Sim" quando a banca tem 2 avaliadores e candidatos cadastrados.
@@ -52,6 +55,8 @@ var ABA_CANDIDATOS = 'Candidatos';
 var CAB_CANDIDATOS = ['Grupo', 'Nome', 'Email'];
 var ABA_LINKS = 'Teams_Links';
 var CAB_LINKS = ['SlotId', 'Grupo', 'LinkTeams'];
+var ABA_LOTE = 'Grupos_Lote';
+var CAB_LOTE = ['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)'];
 var ABA_AVALIACOES = 'Avaliacoes';
 var CAB_AVALIACOES = [
   'Timestamp', 'SlotId', 'Grupo', 'Candidato', 'EmailCandidato', 'AvaliadorEmail', 'AvaliadorNome',
@@ -389,7 +394,7 @@ function onOpen() {
 /** Ao editar Candidatos ou Reservas à mão, a Agenda_Teams é recalculada. */
 function onEdit(e) {
   var nome = e && e.range ? e.range.getSheet().getName() : '';
-  if (nome === ABA_CANDIDATOS || nome === NOME_ABA) tentar_(function () { atualizarAgendaTeams_(); });
+  if (nome === ABA_CANDIDATOS || nome === ABA_LOTE || nome === NOME_ABA) tentar_(function () { atualizarAgendaTeams_(); });
 }
 
 // ----------------------------------------------------------------------------
@@ -428,6 +433,7 @@ function configurar() {
   aba_();
   abaComCabecalho_(ABA_CANDIDATOS, CAB_CANDIDATOS);
   abaComCabecalho_(ABA_AVALIACOES, CAB_AVALIACOES);
+  prepararAbaLote_();
   atualizarAgendaTeams_();
   Logger.log('Abas prontas. %s slots. Cota de e-mails hoje: %s', Object.keys(SLOTS).length, MailApp.getRemainingDailyQuota());
 }
@@ -471,14 +477,56 @@ function texto_(v) {
 /** Mapa "AL G1" -> [{ nome, email }] a partir da aba Candidatos (Grupo normalizado com trim). */
 function lerCandidatos_() {
   var mapa = {};
+  var vistos = {};
+  function incluir(grupo, nome, email) {
+    if (!grupo || !email || vistos[grupo + '|' + email]) return;
+    vistos[grupo + '|' + email] = true;
+    (mapa[grupo] = mapa[grupo] || []).push({ nome: nome, email: email });
+  }
+  // 1) Aba Candidatos: um candidato por linha
   var linhas = lerTabela_(ABA_CANDIDATOS, CAB_CANDIDATOS);
   for (var i = 0; i < linhas.length; i++) {
-    var grupo = normalizarGrupo_(linhas[i].grupo);
-    var email = texto_(linhas[i].email).toLowerCase();
-    if (!grupo || !email) continue;
-    (mapa[grupo] = mapa[grupo] || []).push({ nome: texto_(linhas[i].nome), email: email });
+    incluir(normalizarGrupo_(linhas[i].grupo), texto_(linhas[i].nome), texto_(linhas[i].email).toLowerCase());
+  }
+  // 2) Aba Grupos_Lote: uma linha por grupo, e-mails colados numa célula
+  tentar_(prepararAbaLote_); // cria e lista os grupos na 1ª vez, mesmo sem rodar "configurar"
+  var lote = lerTabela_(ABA_LOTE, CAB_LOTE);
+  for (var j = 0; j < lote.length; j++) {
+    var grupo = normalizarGrupo_(lote[j].grupo);
+    var emails = extrairEmails_(lote[j].emailscandidatos);
+    var nomes = texto_(lote[j].nomescandidatosopcional).split(/\s*[\n;]\s*/).filter(function (n) { return n; });
+    for (var k = 0; k < emails.length; k++) incluir(grupo, nomes[k] || '', emails[k]);
   }
   return mapa;
+}
+
+/** "a@x.com; B@Y.com\n c@z.com" -> ["a@x.com", "b@y.com", "c@z.com"] (ignora o que não é e-mail) */
+function extrairEmails_(celula) {
+  return texto_(celula)
+    .split(/[\s,;]+/)
+    .map(function (e) { return e.replace(/^[<(\[]+|[>)\].]+$/g, '').toLowerCase(); })
+    .filter(function (e) { return EMAIL_RE.test(e); });
+}
+
+/** Cria a aba Grupos_Lote já com uma linha por grupo (só se ela estiver vazia). */
+function prepararAbaLote_() {
+  var sh = abaComCabecalho_(ABA_LOTE, CAB_LOTE);
+  if (sh.getLastRow() > 1) return sh;
+  var linhas = [];
+  var ids = Object.keys(SLOTS).sort();
+  for (var i = 0; i < ids.length; i++) {
+    var s = SLOTS[ids[i]];
+    if (s.estado === 'Livre') continue;
+    linhas.push([rotuloSlot_(s), s.dia.data + ' (' + s.dia.semana + ')', s.faixa.label, s.banca, '', '']);
+  }
+  sh.getRange(2, 1, linhas.length, CAB_LOTE.length).setValues(linhas);
+  tentar_(function () {
+    sh.setColumnWidth(5, 320);
+    sh.setColumnWidth(6, 280);
+    sh.getRange(2, 5, linhas.length, 2).setWrap(true);
+    sh.getRange(2, 1, linhas.length, 4).setFontColor('#475569');
+  });
+  return sh;
 }
 
 /** { porSlot: { "SLOT-001": url }, porGrupo: { "AL G1": url } } */

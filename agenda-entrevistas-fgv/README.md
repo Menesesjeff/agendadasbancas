@@ -205,7 +205,16 @@ em ordem de data e horário, as bancas que reservou com o seu e-mail.
 - **Privacidade:** o app só recebe os candidatos e as avaliações dos grupos das bancas que o
   e-mail informado reservou.
 
-### Preencher a aba `Candidatos`
+### Cadastrar os candidatos: aba `Grupos_Lote` (mais prática)
+O script cria essa aba com **uma linha por grupo** (95 grupos), já mostrando o dia, o horário e a
+banca de cada um.
+- Na coluna **EmailsCandidatos**, cole os e-mails do grupo numa célula só: um por linha, ou separados
+  por vírgula ou ponto e vírgula.
+- Em **NomesCandidatos (opcional)**, coloque os nomes na mesma ordem (um por linha ou separados por
+  ponto e vírgula). Sem nome, o app mostra o e-mail.
+- Os dois avaliadores da banca passam a ver esses candidatos em **Minhas Bancas**.
+
+### Alternativa: aba `Candidatos`
 Uma linha por candidato, com `Grupo` igual ao da grade (`AL G1`, `PI G5`, `SE G23`…).
 Maiúsculas e espaços extras não atrapalham. Para trazer as respostas do Google Forms, copie ou use
 `IMPORTRANGE` para as colunas Grupo, Nome e Email.
