@@ -80,7 +80,7 @@ export function PaginaCandidato({
             <LogoFGV className="h-12 shrink-0 sm:h-14" />
             <div className="min-w-0">
               <p className="text-[11px] font-semibold tracking-widest text-sky-300 uppercase">Processo Seletivo · CNCA</p>
-              <h1 className="text-xl leading-tight font-bold sm:text-2xl">Consulta da sua banca de entrevista</h1>
+              <h1 className="text-xl leading-tight font-bold sm:text-2xl">Consulte sua banca de entrevista</h1>
             </div>
           </div>
         </div>

@@ -13,7 +13,7 @@ function Raiz() {
     return () => window.removeEventListener('hashchange', aoMudar);
   }, []);
   useEffect(() => {
-    document.title = candidato ? 'Consulta da banca — FGV DGPE' : 'Agenda das Bancas — FGV DGPE';
+    document.title = candidato ? 'Consulte sua banca — FGV DGPE' : 'Agenda das Bancas — FGV DGPE';
   }, [candidato]);
   return candidato ? <PaginaCandidato /> : <App />;
 }
