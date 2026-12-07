@@ -202,3 +202,53 @@ describe('scripts/Code.gs — e-mail da reserva com espaços', () => {
     expect(gs.post({ action: 'salvarAvaliacao', avaliacao: { ...ficha(), avaliadorEmail: 'bruno@fgv.br' } }).ok).toBe(true);
   });
 });
+
+describe('scripts/Code.gs — aba Grupos_Lote (colar os e-mails do grupo)', () => {
+  it('já vem com uma linha por grupo (95 grupos, sem as bancas livres)', () => {
+    const gs = carregarCodeGs({ ADMIN_TOKEN: 'segredo' });
+    (gs.sandbox.configurar as () => void)();
+    const lote = gs.abas.Grupos_Lote.linhas;
+    expect(lote[0]).toEqual(['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)']);
+    expect(lote).toHaveLength(96);
+    expect(lote[1]).toEqual(['AL G1', '14/12 (segunda)', '09h00-10h00', 'A', '', '']);
+    expect(lote.some((l) => String(l[0]).includes('Livre'))).toBe(false);
+  });
+
+  it('e-mails colados numa célula viram os candidatos do grupo para os 2 avaliadores', () => {
+    const gs = carregarCodeGs({ ADMIN_TOKEN: 'segredo' });
+    gs.post({ action: 'reserve', nome: 'Ana Lima', email: 'ana@fgv.br', slotIds: ['SLOT-001'] });
+    gs.post({ action: 'reserve', nome: 'Bruno Reis', email: 'bruno@fgv.br', slotIds: ['SLOT-001'] });
+    // A aba é criada sozinha na 1ª leitura, mesmo sem rodar "configurar".
+    gs.get({ action: 'list', email: 'ana@fgv.br' });
+    const linhaAL1 = gs.abas.Grupos_Lote.linhas[1];
+    expect(linhaAL1[0]).toBe('AL G1');
+    linhaAL1[4] = 'C1@x.com\n c2@x.com; <c3@x.com>, c4@x.com  c5@x.com\nnão-é-email';
+    linhaAL1[5] = 'Carla\nDiego; Elisa';
+    for (const email of ['ana@fgv.br', 'bruno@fgv.br']) {
+      const r = gs.get({ action: 'list', email });
+      expect(r.candidatos['AL G1']).toEqual([
+        { nome: 'Carla', email: 'c1@x.com' },
+        { nome: 'Diego', email: 'c2@x.com' },
+        { nome: 'Elisa', email: 'c3@x.com' },
+        { nome: '', email: 'c4@x.com' },
+        { nome: '', email: 'c5@x.com' },
+      ]);
+    }
+    // avaliação funciona para candidato vindo do lote
+    const salvo = gs.post({
+      action: 'salvarAvaliacao',
+      avaliacao: { ...ficha(), emailCandidato: 'c4@x.com', avaliadorEmail: 'bruno@fgv.br', avaliadorNome: 'Bruno Reis' },
+    });
+    expect(salvo).toMatchObject({ ok: true, avaliacao: { emailCandidato: 'c4@x.com', grupo: 'AL G1' } });
+  });
+
+  it('soma com a aba Candidatos sem duplicar o mesmo e-mail', () => {
+    const gs = carregarCodeGs({ ADMIN_TOKEN: 'segredo' });
+    (gs.sandbox.configurar as () => void)();
+    gs.abas.Candidatos.linhas.push(['AL G1', 'Carla Mendes', 'c1@x.com'], ['AL G1', 'Outro', 'c9@x.com']);
+    gs.abas.Grupos_Lote.linhas[1][4] = 'c1@x.com; c2@x.com';
+    const r = gs.post({ action: 'resultados', token: 'segredo' });
+    expect(r.candidatos['AL G1'].map((c: { email: string }) => c.email)).toEqual(['c1@x.com', 'c9@x.com', 'c2@x.com']);
+    expect(r.candidatos['AL G1'][0].nome).toBe('Carla Mendes');
+  });
+});

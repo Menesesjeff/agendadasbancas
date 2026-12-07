@@ -57,7 +57,8 @@ React + TypeScript + Tailwind CSS 4 + Vite 6. Testes com Vitest (63 testes). Exc
 ## 7. Avaliação dos candidatos ("Minhas Bancas") e abas gerenciadas
 - Navegação no topo: **Grade de Bancas | Minhas Bancas**. Minhas Bancas substitui o Google Forms de avaliação.
 - O `scripts/Code.gs` cria e mantém estas abas:
-  - `Candidatos`: Grupo | Nome | Email;
+  - `Grupos_Lote`: uma linha por grupo (já listada); cola-se os 5 e-mails numa célula (nomes opcionais) — forma mais prática de cadastrar;
+  - `Candidatos`: Grupo | Nome | Email (alternativa, um por linha; as duas abas se somam sem duplicar);
   - `Teams_Links`: SlotId | Grupo | LinkTeams;
   - `Avaliacoes`: Timestamp … TotalPontos | Apto | Observacoes;
   - `Agenda_Teams`.
