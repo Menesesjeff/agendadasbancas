@@ -56,7 +56,7 @@ var CAB_CANDIDATOS = ['Grupo', 'Nome', 'Email'];
 var ABA_LINKS = 'Teams_Links';
 var CAB_LINKS = ['SlotId', 'Grupo', 'LinkTeams'];
 var ABA_LOTE = 'Grupos_Lote';
-var CAB_LOTE = ['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)'];
+var CAB_LOTE = ['Grupo', 'Dia', 'Horario', 'Banca', 'EmailsCandidatos', 'NomesCandidatos (opcional)', 'LinkTeams (opcional)'];
 var ABA_AVALIACOES = 'Avaliacoes';
 var CAB_AVALIACOES = [
   'Timestamp', 'SlotId', 'Grupo', 'Candidato', 'EmailCandidato', 'AvaliadorEmail', 'AvaliadorNome',
@@ -370,14 +370,27 @@ function atualizarAgendaTeams_(reservas) {
   if (ultima > 1) sh.getRange(2, 1, ultima - 1, CAB_AGENDA.length).clearContent();
   sh.getRange(2, 1, linhas.length, linhas[0].length).setValues(linhas);
   var formulas = [];
+  var sep = separadorFormula_();
   for (var i = 0; i < linhas.length; i++) {
     var r = i + 2;
     // Link por SlotId (col. A) ou, se não houver, por Grupo (col. B) da aba Teams_Links.
+    // O separador de argumentos depende da localidade da planilha (pt_BR usa ";").
     formulas.push([
-      '=IFERROR(VLOOKUP($A' + r + ',' + ABA_LINKS + '!$A:$C,3,FALSE),IFERROR(VLOOKUP($I' + r + ',' + ABA_LINKS + '!$B:$C,2,FALSE),""))'
+      ['=IFERROR(VLOOKUP($A' + r, ABA_LINKS + '!$A:$C', '3', 'FALSE)', 'IFERROR(VLOOKUP($I' + r, ABA_LINKS + '!$B:$C', '2', 'FALSE)', '""))'].join(sep)
     ]);
   }
   sh.getRange(2, CAB_AGENDA.length, linhas.length, 1).setFormulas(formulas);
+}
+
+/** "," em planilhas em inglês; ";" em pt_BR e outras localidades que usam vírgula decimal. */
+function separadorFormula_() {
+  try {
+    var loc = String(SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetLocale() || '');
+    if (loc && !/^(en|ja|ko|zh|th|iw|he|hi|ms|fil|tl)/i.test(loc)) return ';';
+  } catch (err) {
+    /* sem localidade: usa vírgula */
+  }
+  return ',';
 }
 
 /** Menu e item para atualizar a agenda manualmente. */
@@ -512,13 +525,17 @@ function extrairEmails_(celula) {
 /** Cria a aba Grupos_Lote já com uma linha por grupo (só se ela estiver vazia). */
 function prepararAbaLote_() {
   var sh = abaComCabecalho_(ABA_LOTE, CAB_LOTE);
+  var ultimaCol = CAB_LOTE.length;
+  if (!texto_(sh.getRange(1, ultimaCol, 1, 1).getValues()[0][0])) {
+    sh.getRange(1, ultimaCol, 1, 1).setValues([[CAB_LOTE[ultimaCol - 1]]]); // abas criadas antes da coluna LinkTeams
+  }
   if (sh.getLastRow() > 1) return sh;
   var linhas = [];
   var ids = Object.keys(SLOTS).sort();
   for (var i = 0; i < ids.length; i++) {
     var s = SLOTS[ids[i]];
     if (s.estado === 'Livre') continue;
-    linhas.push([rotuloSlot_(s), s.dia.data + ' (' + s.dia.semana + ')', s.faixa.label, s.banca, '', '']);
+    linhas.push([rotuloSlot_(s), s.dia.data + ' (' + s.dia.semana + ')', s.faixa.label, s.banca, '', '', '']);
   }
   sh.getRange(2, 1, linhas.length, CAB_LOTE.length).setValues(linhas);
   tentar_(function () {
@@ -541,6 +558,13 @@ function lerLinks_() {
     var grupo = normalizarGrupo_(linhas[i].grupo);
     if (slot && SLOTS[slot]) links.porSlot[slot] = url;
     if (grupo) links.porGrupo[grupo] = url;
+  }
+  // Link colado direto na linha do grupo, na aba Grupos_Lote
+  var lote = lerTabela_(ABA_LOTE, CAB_LOTE);
+  for (var j = 0; j < lote.length; j++) {
+    var urlLote = texto_(lote[j].linkteamsopcional);
+    var grupoLote = normalizarGrupo_(lote[j].grupo);
+    if (grupoLote && /^https?:\/\//i.test(urlLote) && !links.porGrupo[grupoLote]) links.porGrupo[grupoLote] = urlLote;
   }
   return links;
 }
