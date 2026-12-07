@@ -314,3 +314,18 @@ describe('scripts/Code.gs — link do Teams e localidade da planilha', () => {
     expect(gs.abas.Agenda_Teams.linhas[1][1]).toBe('BANCA CNCA AL G1');
   });
 });
+
+describe('scripts/Code.gs — nomes separados por vírgula', () => {
+  it('"JOAO LUIS, MARIA SILVA" vira dois nomes, na ordem dos e-mails separados por espaço', () => {
+    const gs = carregarCodeGs({});
+    gs.post({ action: 'reserve', nome: 'Ana Lima', email: 'ana@fgv.br', slotIds: ['SLOT-006'] });
+    gs.get({ action: 'list' });
+    const linhaAL6 = gs.abas.Grupos_Lote.linhas.find((l) => l[0] === 'AL G6')!;
+    linhaAL6[4] = 'teste@gmail.com teste2@gmail.com';
+    linhaAL6[5] = 'JOAO LUIS, MARIA SILVA';
+    expect(gs.get({ action: 'list', email: 'ana@fgv.br' }).candidatos['AL G6']).toEqual([
+      { nome: 'JOAO LUIS', email: 'teste@gmail.com' },
+      { nome: 'MARIA SILVA', email: 'teste2@gmail.com' },
+    ]);
+  });
+});
