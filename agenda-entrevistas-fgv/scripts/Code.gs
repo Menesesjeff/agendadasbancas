@@ -46,7 +46,7 @@
 var NOME_ABA = 'Reservas';
 var CAPACIDADE = 2;
 var CABECALHO = ['ID', 'Timestamp', 'SlotID', 'Dia', 'DiaSemana', 'Horario', 'Banca', 'Estado', 'Grupo', 'Nome', 'Email'];
-var ANO = 2026; // ano das datas da grade (07/12 a 11/12)
+var ANO = 2026; // ano das datas da grade (14/12 a 18/12)
 
 var ABA_CANDIDATOS = 'Candidatos';
 var CAB_CANDIDATOS = ['Grupo', 'Nome', 'Email'];
@@ -75,11 +75,11 @@ var CAB_AGENDA = [
 // Grade (idêntica a src/data/grade.ts) — SLOT-001 .. SLOT-100
 // ----------------------------------------------------------------------------
 var DIAS = [
-  { id: 'D1', data: '07/12', semana: 'segunda' },
-  { id: 'D2', data: '08/12', semana: 'terça' },
-  { id: 'D3', data: '09/12', semana: 'quarta' },
-  { id: 'D4', data: '10/12', semana: 'quinta' },
-  { id: 'D5', data: '11/12', semana: 'sexta' }
+  { id: 'D1', data: '14/12', semana: 'segunda' },
+  { id: 'D2', data: '15/12', semana: 'terça' },
+  { id: 'D3', data: '16/12', semana: 'quarta' },
+  { id: 'D4', data: '17/12', semana: 'quinta' },
+  { id: 'D5', data: '18/12', semana: 'sexta' }
 ];
 var FAIXAS = [
   { id: 'H1', label: '09h00-10h00' },
@@ -311,7 +311,7 @@ function rotuloSlot_(s) {
   return s.estado === 'Livre' ? 'Livre' : s.estado + ' ' + s.grupo;
 }
 
-/** "09h00-10h00" em 07/12 -> { inicio: "2026-12-07T09:00:00", fim: "2026-12-07T10:00:00" } */
+/** "09h00-10h00" em 14/12 -> { inicio: "2026-12-14T09:00:00", fim: "2026-12-14T10:00:00" } */
 function inicioFim_(s) {
   var d = s.dia.data.split('/');
   var h = s.faixa.label.match(/(\d{2})h(\d{2})-(\d{2})h(\d{2})/);

@@ -34,7 +34,7 @@ function renderizar(dados: DadosBancas, aoSalvar = vi.fn(async () => ({ editada:
 describe('aba Minhas Bancas', () => {
   it('ANTES de popular Candidatos: mostra a reserva, a dupla e o aviso', () => {
     renderizar(DADOS_VAZIOS);
-    expect(screen.getByText(/07\/12 \(segunda\) · 09h00-10h00/)).toBeTruthy();
+    expect(screen.getByText(/14\/12 \(segunda\) · 09h00-10h00/)).toBeTruthy();
     expect(screen.getByText('Dupla: Bruno Reis')).toBeTruthy();
     expect(screen.getByText(AVISO_AGUARDANDO)).toBeTruthy();
     expect(screen.queryByText('Entrar na Sala Teams')).toBeNull();

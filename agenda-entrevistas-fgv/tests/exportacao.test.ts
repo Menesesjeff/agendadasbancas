@@ -32,10 +32,10 @@ describe('exportação', () => {
     const linhas = linhasReservas(reservas);
     expect(Object.keys(linhas[0])).toEqual([...COLUNAS_RESERVAS]);
     expect(linhas[0]).toMatchObject({
-      SlotID: 'SLOT-001', Dia: '07/12', DiaSemana: 'segunda', Horario: '09h00-10h00',
+      SlotID: 'SLOT-001', Dia: '14/12', DiaSemana: 'segunda', Horario: '09h00-10h00',
       Banca: 'A', Estado: 'AL', Grupo: 'G1', Nome: 'Ana Lima', Email: 'a@x.com',
     });
-    expect(linhas[2]).toMatchObject({ SlotID: 'SLOT-100', Estado: 'Livre', Grupo: '', Dia: '11/12' });
+    expect(linhas[2]).toMatchObject({ SlotID: 'SLOT-100', Estado: 'Livre', Grupo: '', Dia: '18/12' });
   });
 
   it('Matriz_Vagas cobre os 100 slots com ocupação, status e inscritos', () => {
