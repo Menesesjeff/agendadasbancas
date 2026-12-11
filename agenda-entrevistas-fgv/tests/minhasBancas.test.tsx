@@ -144,3 +144,15 @@ describe('Minhas Bancas — só as bancas com candidatos em destaque', () => {
     expect(r.semCandidatos.map((x) => x.slotId)).toEqual(['SLOT-026', 'SLOT-100']);
   });
 });
+
+describe('aviso de consenso na ficha', () => {
+  it('aparece no topo da ficha ao abrir a avaliação', async () => {
+    const { AVISO_CONSENSO } = await import('../src/components/MinhasBancas');
+    renderizar(comCandidatos());
+    expect(screen.queryByText(AVISO_CONSENSO)).toBeNull();
+    const cartao = document.querySelector('[data-candidato="c1@x.com"]') as HTMLElement;
+    fireEvent.click(within(cartao).getByRole('button', { name: 'Avaliar' }));
+    expect(within(cartao).getByRole('note').textContent).toContain('Prezado(a) avaliador(a):');
+    expect(within(cartao).getByText(AVISO_CONSENSO)).toBeTruthy();
+  });
+});
