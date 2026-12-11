@@ -266,6 +266,14 @@ export function minhasBancas(email: string, reservas: Reserva[]): Reserva[] {
   return reservas.filter((r) => normalizarEmail(r.email) === e).sort((a, b) => a.slotId.localeCompare(b.slotId));
 }
 
+/** Separa as bancas do avaliador entre as que já têm candidatos e as que ainda não têm (ou são livres). */
+export function separarPorCandidatos(bancas: Reserva[], mapa: MapaCandidatos): { comCandidatos: Reserva[]; semCandidatos: Reserva[] } {
+  const comCandidatos: Reserva[] = [];
+  const semCandidatos: Reserva[] = [];
+  for (const r of bancas) (situacaoBanca(r.slotId, mapa).tipo === 'pronta' ? comCandidatos : semCandidatos).push(r);
+  return { comCandidatos, semCandidatos };
+}
+
 export function colegasDaBanca(slotId: string, email: string, reservas: Reserva[]): Reserva[] {
   const e = normalizarEmail(email);
   return reservas.filter((r) => r.slotId === slotId && normalizarEmail(r.email) !== e);

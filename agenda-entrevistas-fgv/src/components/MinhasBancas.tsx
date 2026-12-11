@@ -18,6 +18,7 @@ import {
   PRESENTE,
   rascunhoDe,
   rotuloStatus,
+  separarPorCandidatos,
   situacaoBanca,
   statusCandidato,
   validarRascunho,
@@ -459,6 +460,8 @@ export function MinhasBancas({
   aoSalvar: (av: Avaliacao) => Promise<{ editada: boolean }>;
   aoIrParaGrade: () => void;
 }) {
+  const [mostrarSemCandidatos, setMostrarSemCandidatos] = useState(false);
+
   if (!identificacaoValida) {
     return (
       <section className="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
@@ -472,6 +475,10 @@ export function MinhasBancas({
   }
 
   const minhas = minhasBancas(participante.email, reservas);
+  const { comCandidatos, semCandidatos } = separarPorCandidatos(minhas, dados.candidatos);
+  const cartao = (r: Reserva) => (
+    <CartaoMinhaBanca key={r.id} reserva={r} reservas={reservas} dados={dados} participante={participante} aoSalvar={aoSalvar} />
+  );
 
   return (
     <section className="space-y-4" aria-label="Minhas Bancas">
@@ -505,16 +512,40 @@ export function MinhasBancas({
           </button>
         </div>
       ) : (
-        minhas.map((r) => (
-          <CartaoMinhaBanca
-            key={r.id}
-            reserva={r}
-            reservas={reservas}
-            dados={dados}
-            participante={participante}
-            aoSalvar={aoSalvar}
-          />
-        ))
+        <>
+          {comCandidatos.length > 0 ? (
+            comCandidatos.map(cartao)
+          ) : (
+            <div className="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200" role="status">
+              <p className="text-sm font-semibold text-slate-700">
+                {minhas.length === 1
+                  ? 'Sua banca ainda não tem candidatos.'
+                  : `Suas ${minhas.length} bancas ainda não têm candidatos.`}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">Elas aparecem aqui assim que a coordenação fechar o lote de candidatos.</p>
+            </div>
+          )}
+
+          {semCandidatos.length > 0 && (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setMostrarSemCandidatos((v) => !v)}
+                aria-expanded={mostrarSemCandidatos}
+                className="flex w-full items-center justify-between gap-2 rounded-xl bg-slate-100 px-4 py-3 text-left text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-200/70"
+              >
+                <span>
+                  {mostrarSemCandidatos ? 'Ocultar' : 'Mostrar'} {semCandidatos.length}{' '}
+                  {semCandidatos.length === 1 ? 'banca ainda sem candidatos' : 'bancas ainda sem candidatos'}
+                </span>
+                <span aria-hidden className={`transition ${mostrarSemCandidatos ? 'rotate-180' : ''}`}>
+                  ▾
+                </span>
+              </button>
+              {mostrarSemCandidatos && semCandidatos.map(cartao)}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

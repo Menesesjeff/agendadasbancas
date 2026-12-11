@@ -32,8 +32,11 @@ function renderizar(dados: DadosBancas, aoSalvar = vi.fn(async () => ({ editada:
 }
 
 describe('aba Minhas Bancas', () => {
-  it('ANTES de popular Candidatos: mostra a reserva, a dupla e o aviso', () => {
+  it('ANTES de popular Candidatos: banca recolhida; ao abrir, mostra a reserva, a dupla e o aviso', () => {
     renderizar(DADOS_VAZIOS);
+    expect(screen.getByText('Sua banca ainda não tem candidatos.')).toBeTruthy();
+    expect(screen.queryByText(/14\/12 \(segunda\) · 09h00-10h00/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Mostrar 1 banca ainda sem candidatos/ }));
     expect(screen.getByText(/14\/12 \(segunda\) · 09h00-10h00/)).toBeTruthy();
     expect(screen.getByText('Dupla: Bruno Reis')).toBeTruthy();
     expect(screen.getByText(AVISO_AGUARDANDO)).toBeTruthy();
@@ -100,5 +103,44 @@ describe('aba Minhas Bancas', () => {
     expect(within(cartao).getByText(/será/).textContent).toContain('atualizada');
     expect(within(cartao).getByRole('button', { name: 'Chave 2 — Regular' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText('1/2 avaliados')).toBeTruthy();
+  });
+});
+
+describe('Minhas Bancas — só as bancas com candidatos em destaque', () => {
+  const tres: Reserva[] = [
+    { id: '1', timestamp: 't', slotId: 'SLOT-001', nome: 'Ana Lima', email: 'ana@fgv.br' }, // AL G1, com candidatos
+    { id: '2', timestamp: 't', slotId: 'SLOT-026', nome: 'Ana Lima', email: 'ana@fgv.br' }, // PI G6, sem candidatos
+    { id: '3', timestamp: 't', slotId: 'SLOT-100', nome: 'Ana Lima', email: 'ana@fgv.br' }, // Livre
+  ];
+
+  it('mostra as bancas com candidatos e recolhe as outras num botão', () => {
+    render(
+      <MinhasBancas
+        participante={{ nome: 'Ana Lima', email: 'ana@fgv.br' }}
+        identificacaoValida
+        reservas={tres}
+        dados={comCandidatos()}
+        avaliacaoDisponivel
+        aoSalvar={vi.fn(async () => ({ editada: false }))}
+        aoIrParaGrade={() => {}}
+      />,
+    );
+    expect(document.querySelector('[data-banca="SLOT-001"]')).toBeTruthy();
+    expect(document.querySelector('[data-banca="SLOT-026"]')).toBeNull();
+    expect(document.querySelector('[data-banca="SLOT-100"]')).toBeNull();
+    const botao = screen.getByRole('button', { name: /Mostrar 2 bancas ainda sem candidatos/ });
+    expect(botao.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(botao);
+    expect(document.querySelector('[data-banca="SLOT-026"]')).toBeTruthy();
+    expect(document.querySelector('[data-banca="SLOT-100"]')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Ocultar 2 bancas ainda sem candidatos/ }));
+    expect(document.querySelector('[data-banca="SLOT-026"]')).toBeNull();
+  });
+
+  it('separarPorCandidatos', async () => {
+    const { separarPorCandidatos } = await import('../src/lib/avaliacao');
+    const r = separarPorCandidatos(tres, comCandidatos().candidatos);
+    expect(r.comCandidatos.map((x) => x.slotId)).toEqual(['SLOT-001']);
+    expect(r.semCandidatos.map((x) => x.slotId)).toEqual(['SLOT-026', 'SLOT-100']);
   });
 });
