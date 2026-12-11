@@ -31,6 +31,9 @@ import {
 import { normalizarEmail } from '../lib/regras';
 import type { Participante, Reserva } from '../lib/types';
 
+export const AVISO_CONSENSO =
+  'conversem e cheguem a um consenso com sua dupla antes de registrar. Só um de vocês preenche e salva a ficha, assim ninguém sobrescreve a avaliação do colega.';
+
 export const AVISO_AGUARDANDO =
   'Os candidatos deste grupo aparecerão aqui automaticamente após o fechamento do lote pela coordenação.';
 
@@ -140,6 +143,12 @@ export function FichaAvaliacao({
 
   return (
     <div className="space-y-5 border-t border-slate-200 bg-slate-50/70 px-3 py-4 sm:px-4">
+      <p className="flex gap-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-sky-200" role="note">
+        <span aria-hidden>🤝</span>
+        <span>
+          <strong>Prezado(a) avaliador(a):</strong> {AVISO_CONSENSO}
+        </span>
+      </p>
       <Passo n={1} titulo="Estava presente?">
         <div className="flex flex-wrap gap-2">
           <Opcao ativo={r.presente === PRESENTE} tom="verde" onClick={() => setR({ ...r, presente: PRESENTE })}>
