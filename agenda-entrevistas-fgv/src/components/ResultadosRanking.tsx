@@ -17,6 +17,7 @@ import { BadgeAvaliacao } from './MinhasBancas';
 
 const ROTULO_STATUS: Record<StatusCandidato, string> = {
   apto: 'Aptos',
+  'apto-ressalva': 'Aptos com ressalva',
   'nao-apto': 'Não-aptos',
   ausente: 'Ausentes',
   pendente: 'Pendentes',
@@ -87,7 +88,7 @@ export function ResultadosRanking({ sync, token }: { sync: Sincronizador; token:
         <p className="flex-1 text-sm">
           <strong>Ranking Consolidado</strong>
           <span className="block text-xs text-sky-100">
-            Ordem: aptos primeiro → maior pontuação → maior chave do vídeo. Pendentes no fim.
+            Ordem: aptos → aptos com ressalva → não-aptos; depois maior pontuação → maior chave do vídeo. Pendentes no fim.
           </span>
         </p>
         <div className="flex gap-2">
@@ -112,13 +113,14 @@ export function ResultadosRanking({ sync, token }: { sync: Sincronizador; token:
 
       {erro && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Não foi possível carregar os resultados: {erro}</p>}
 
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7" aria-label="Indicadores de resultados">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8" aria-label="Indicadores de resultados">
         <Indicador rotulo="Candidatos" valor={kpis.total} />
         <Indicador rotulo="Avaliados" valor={kpis.avaliados} cor="text-sky-700" />
         <Indicador rotulo="Pendentes" valor={kpis.pendentes} cor="text-slate-500" />
         <Indicador rotulo="Presentes" valor={kpis.presentes} cor="text-sky-700" />
         <Indicador rotulo="Ausentes" valor={kpis.ausentes} cor="text-amber-600" />
         <Indicador rotulo="Aptos" valor={kpis.aptos} cor="text-emerald-700" />
+        <Indicador rotulo="Aptos c/ ressalva" valor={kpis.aptosRessalva} cor="text-lime-700" />
         <Indicador rotulo="Não-aptos" valor={kpis.naoAptos} cor="text-red-600" />
       </section>
 

@@ -17,7 +17,7 @@ e a **coordenação** acompanha tudo e gera o ranking.
 - **Instalação no celular (PWA):** no iPhone, *Compartilhar → Adicionar à Tela de Início*. No Android, botão **"Instalar App no Celular"**.
 
 ## 2. Stack
-React 18 + TypeScript + Tailwind CSS 4 + Vite 6. Testes com Vitest (13 arquivos, **135 testes**). Excel com SheetJS (`xlsx`).
+React 18 + TypeScript + Tailwind CSS 4 + Vite 6. Testes com Vitest (13 arquivos, **138 testes**). Excel com SheetJS (`xlsx`).
 Backend: Google Apps Script (`scripts/Code.gs`) publicado como App da Web.
 
 | Arquivo | Conteúdo |
@@ -58,7 +58,8 @@ Cada banca tem 2 avaliadores e até 5 candidatos.
   - mostra só as bancas que já têm candidatos; as que ainda não têm ficam recolhidas em "Mostrar N bancas ainda sem candidatos";
   - cada banca mostra o colega de dupla, os candidatos, o botão "Entrar na Sala Teams" e a ficha de avaliação;
   - aviso no topo da ficha: *"Prezado(a) avaliador(a): conversem e cheguem a um consenso com sua dupla antes de registrar. Só um de vocês preenche e salva a ficha, assim ninguém sobrescreve a avaliação do colega."*
-- **Ficha de avaliação:** presença, chave do vídeo (1–4), 5 critérios (0–3, total até 15), parecer (apto/não apto) e observações.
+- **Ficha de avaliação:** presença, chave do vídeo (1–4), 5 critérios (0–3, total até 15), parecer (apto, apto com ressalva ou não apto) e observações.
+  - "Apto com ressalva" obriga o avaliador a explicar a ressalva em Observações (o app e o script validam).
   - Ausente = 0 pontos e não apto.
   - Basta **um** avaliador da dupla salvar. Há uma linha por `Grupo + EmailCandidato`; salvar de novo edita a linha.
 - Cada avaliador só recebe do servidor os candidatos e as avaliações das próprias bancas.
@@ -73,7 +74,7 @@ Cada banca tem 2 avaliadores e até 5 candidatos.
 - Protegida por senha forte. O código guarda só o **hash SHA-256** (`src/lib/senha.ts`); `VITE_ADMIN_PASSWORD` substitui a senha no deploy. **Nunca coloque a senha neste arquivo, no repositório ou na planilha.**
 - A propriedade `ADMIN_TOKEN` do Apps Script tem **a mesma senha**. Ela protege a remoção de reservas e libera os resultados.
 - Sub-aba **Reservas & Ocupação:** indicadores, mapa de ocupação, Excel `Agenda_Entrevistas_FGV_DGPE.xlsx` (abas `Reservas` e `Matriz_Vagas`), CSV, filtros e remoção.
-- Sub-aba **Resultados & Ranking:** indicadores (avaliados, pendentes, presentes, ausentes, aptos, não aptos), filtros por UF, grupo e status, e ranking (aptos primeiro, depois pontos, depois chave do vídeo). Exporta `Resultados_Ranking_FGV_DGPE.xlsx` (abas `Ranking_Consolidado` e `Avaliacoes_Detalhadas`).
+- Sub-aba **Resultados & Ranking:** indicadores (avaliados, pendentes, presentes, ausentes, aptos, aptos com ressalva, não aptos), filtros por UF, grupo e status, e ranking (aptos, depois aptos com ressalva, depois não aptos; dentro de cada grupo, pontos e depois chave do vídeo). Exporta `Resultados_Ranking_FGV_DGPE.xlsx` (abas `Ranking_Consolidado` e `Avaliacoes_Detalhadas`).
 
 ## 8. Planilha
 Abas (o `Code.gs` cria as que faltarem):

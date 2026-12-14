@@ -43,6 +43,7 @@
  *   - Aba "Avaliacoes": 1 linha por candidato (chave Grupo + EmailCandidato). Se o outro
  *     avaliador da banca salvar de novo, a linha é ATUALIZADA (nunca duplicada).
  *   - TotalPontos = soma dos 5 critérios (0 a 3 cada, máximo 15). Ausente = 0 pontos e não-apto.
+ *   - Parecer: "Sim, apto", "Sim, apto com ressalva" (exige Observações) ou "Não, não-apto".
  *
  * E-MAILS: cada confirmação envia um e-mail ao avaliador com os horários reservados.
  *   Para desligar, crie a propriedade do script ENVIAR_EMAILS = nao.
@@ -69,6 +70,7 @@ var CAB_AVALIACOES = [
 var PRESENTE = 'Sim, presente';
 var AUSENTE = 'Não, ausente';
 var APTO = 'Sim, apto';
+var APTO_RESSALVA = 'Sim, apto com ressalva';
 var NAO_APTO = 'Não, não-apto';
 var N_CRITERIOS = 5;
 var NOTA_MAX = 3;
@@ -707,7 +709,10 @@ function salvarAvaliacao_(corpo) {
       total += n;
     }
     apto = texto_(a.apto);
-    if (apto !== APTO && apto !== NAO_APTO) return { ok: false, error: 'Informe o parecer final.' };
+    if (apto !== APTO && apto !== APTO_RESSALVA && apto !== NAO_APTO) return { ok: false, error: 'Informe o parecer final.' };
+    if (apto === APTO_RESSALVA && !texto_(a.observacoes)) {
+      return { ok: false, error: 'Explique a ressalva no campo Observações.' };
+    }
   } else {
     for (var j = 0; j < N_CRITERIOS; j++) crit.push('');
   }
