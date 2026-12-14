@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DIA_POR_ID, FAIXA_POR_ID, SLOT_POR_ID } from '../data/grade';
 import {
   APTO,
+  APTO_RESSALVA,
   AUSENTE,
   calcularTotal,
   CHAVES_VIDEO,
@@ -40,6 +41,7 @@ export const AVISO_AGUARDANDO =
 const COR_STATUS: Record<StatusCandidato, string> = {
   pendente: 'bg-slate-100 text-slate-600 ring-slate-300',
   apto: 'bg-emerald-50 text-emerald-800 ring-emerald-300',
+  'apto-ressalva': 'bg-lime-50 text-lime-800 ring-lime-300',
   'nao-apto': 'bg-red-50 text-red-700 ring-red-200',
   ausente: 'bg-amber-50 text-amber-800 ring-amber-300',
 };
@@ -122,6 +124,7 @@ export function FichaAvaliacao({
   const [salvando, setSalvando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState<string | null>(null);
   const ausente = r.presente === AUSENTE;
+  const ressalva = !ausente && r.apto === APTO_RESSALVA;
   const total = calcularTotal(r.criterios, r.presente);
   const erros = validarRascunho(r);
 
@@ -213,6 +216,14 @@ export function FichaAvaliacao({
             Sim, apto
           </Opcao>
           <Opcao
+            ativo={!ausente && r.apto === APTO_RESSALVA}
+            disabled={ausente}
+            tom="ambar"
+            onClick={() => setR({ ...r, apto: APTO_RESSALVA })}
+          >
+            Sim, apto com ressalva
+          </Opcao>
+          <Opcao
             ativo={ausente || r.apto === NAO_APTO}
             disabled={ausente}
             tom="vermelho"
@@ -223,12 +234,19 @@ export function FichaAvaliacao({
         </div>
       </Passo>
 
-      <Passo n={5} titulo="Observações">
+      <Passo n={5} titulo={ressalva ? 'Observações — explique a ressalva (obrigatório)' : 'Observações'}>
+        {ressalva && (
+          <p className="text-xs font-semibold text-amber-800">
+            Como o parecer é "apto com ressalva", descreva aqui qual é a ressalva.
+          </p>
+        )}
         <textarea
           value={r.observacoes}
           onChange={(e) => setR({ ...r, observacoes: e.target.value })}
           rows={3}
-          placeholder="Comentários sobre o desempenho do candidato (opcional)"
+          aria-label="Observações"
+          aria-required={ressalva}
+          placeholder={ressalva ? 'Descreva a ressalva (obrigatório)' : 'Comentários sobre o desempenho do candidato (opcional)'}
           className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-fgv-azul focus:ring-2 focus:ring-sky-200"
         />
       </Passo>

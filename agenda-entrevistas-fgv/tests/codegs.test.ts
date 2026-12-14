@@ -154,6 +154,16 @@ describe('scripts/Code.gs — avaliações', () => {
     expect(gs.abas.Avaliacoes.linhas[1].slice(8)).toEqual(['', '', '', '', '', '', 0, 'Não, não-apto', 'Muito bem']);
   });
 
+  it('aceita "Sim, apto com ressalva" só com Observações preenchidas', () => {
+    const sem = gs.post({ action: 'salvarAvaliacao', avaliacao: ficha({ apto: 'Sim, apto com ressalva', observacoes: '  ' }) });
+    expect(sem).toMatchObject({ ok: false, error: 'Explique a ressalva no campo Observações.' });
+    expect(gs.abas.Avaliacoes.linhas).toHaveLength(1);
+    const com = gs.post({ action: 'salvarAvaliacao', avaliacao: ficha({ apto: 'Sim, apto com ressalva', observacoes: 'Precisa melhorar a escuta' }) });
+    expect(com.avaliacao).toMatchObject({ apto: 'Sim, apto com ressalva', observacoes: 'Precisa melhorar a escuta' });
+    expect(gs.abas.Avaliacoes.linhas[1].slice(15)).toEqual(['Sim, apto com ressalva', 'Precisa melhorar a escuta']);
+    expect(gs.post({ action: 'salvarAvaliacao', avaliacao: ficha({ apto: 'Talvez' }) }).error).toBe('Informe o parecer final.');
+  });
+
   it('valida notas, banca e permissões', () => {
     expect(gs.post({ action: 'salvarAvaliacao', avaliacao: ficha({ criterios: [3, 3, 3, 3, 4] }) }).ok).toBe(false);
     expect(gs.post({ action: 'salvarAvaliacao', avaliacao: ficha({ chaveVideo: 5 }) }).ok).toBe(false);

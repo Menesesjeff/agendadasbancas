@@ -2,6 +2,8 @@ import {
   AUSENTE,
   CRITERIOS,
   DADOS_VAZIOS,
+  ehParecer,
+  NAO_APTO,
   normalizarGrupo,
   type Avaliacao,
   type DadosBancas,
@@ -90,7 +92,7 @@ export function normalizarAvaliacao(bruta: Record<string, unknown>): Avaliacao |
     chaveVideo: numeroOuNulo(bruta.chaveVideo),
     criterios: CRITERIOS.map((_, i) => numeroOuNulo(crit[i])),
     totalPontos: numeroOuNulo(bruta.totalPontos) ?? 0,
-    apto: (String(bruta.apto ?? '') === 'Sim, apto' ? 'Sim, apto' : 'Não, não-apto') as Parecer,
+    apto: ehParecer(String(bruta.apto ?? '').trim()) ? (String(bruta.apto).trim() as Parecer) : NAO_APTO,
     observacoes: String(bruta.observacoes ?? ''),
   };
 }

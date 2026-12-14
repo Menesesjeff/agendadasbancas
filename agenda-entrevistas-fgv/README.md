@@ -191,13 +191,13 @@ em ordem de data e horário, as bancas que reservou com o seu e-mail.
 - **Depois**, sem nenhuma ação no app, aparecem:
   - o botão **Entrar na Sala Teams**, se houver link em `Teams_Links`;
   - os candidatos do grupo, com o status *Pendente*, *Avaliado • Apto (X/15)*,
-    *Avaliado • Não-apto (X/15)* ou *Ausente*.
+    *Avaliado • Apto com ressalva (X/15)*, *Avaliado • Não-apto (X/15)* ou *Ausente*.
 - **Ficha de avaliação:**
   - presença;
   - chave do vídeo (1 a 4);
   - 5 critérios (0 a 3, total ao vivo até 15);
-  - parecer (apto ou não-apto);
-  - observações.
+  - parecer (apto, apto com ressalva ou não-apto);
+  - observações (obrigatórias quando o parecer é "apto com ressalva", para explicar a ressalva).
 - **Ausente** grava 0 pontos e "Não, não-apto".
 - **Uma ficha por candidato** (chave `Grupo + EmailCandidato`). Se o colega da dupla já preencheu,
   aparece *"Avaliado por [Nome]"* e o botão **Editar Avaliação**. Ao salvar, a linha da aba
@@ -226,10 +226,10 @@ Maiúsculas e espaços extras não atrapalham. Para trazer as respostas do Googl
 ## 7. Resultados & Ranking (Área da Coordenação)
 
 Na Área da Coordenação, aba **Resultados & Ranking**:
-- **Indicadores:** total de candidatos, avaliados, pendentes, presentes, ausentes, aptos e não-aptos.
+- **Indicadores:** total de candidatos, avaliados, pendentes, presentes, ausentes, aptos, aptos com ressalva e não-aptos.
 - **Filtros:** UF, grupo e status.
 - **Ranking consolidado:**
-  1. aptos primeiro;
+  1. aptos, depois aptos com ressalva, depois não-aptos;
   2. depois `TotalPontos` decrescente;
   3. desempate por `ChaveVideo` decrescente.
 

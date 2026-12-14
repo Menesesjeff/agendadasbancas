@@ -78,6 +78,31 @@ describe('aba Minhas Bancas', () => {
     expect(within(cartao).getByText('✓ Avaliação salva.')).toBeTruthy();
   });
 
+  it('apto com ressalva: Observações passam a ser obrigatórias', async () => {
+    const aoSalvar = renderizar(comCandidatos());
+    const cartao = document.querySelector('[data-candidato="c1@x.com"]') as HTMLElement;
+    fireEvent.click(within(cartao).getByRole('button', { name: 'Avaliar' }));
+    fireEvent.click(within(cartao).getByRole('button', { name: 'Sim, presente' }));
+    fireEvent.click(within(cartao).getByRole('button', { name: 'Chave 3 — Bom' }));
+    ['Análise pedagógica e tomada de decisão', 'Argumentação e comunicação', 'Mediação e escuta', 'Coerência com princípios do CNCA', 'Postura profissional e colaboração'].forEach(
+      (c) => fireEvent.click(within(cartao).getByRole('button', { name: `${c}: nota 2` })),
+    );
+    fireEvent.click(within(cartao).getByRole('button', { name: 'Sim, apto com ressalva' }));
+    expect(within(cartao).getByText('Observações — explique a ressalva (obrigatório)')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(within(cartao).getByRole('button', { name: 'Salvar Avaliação' }));
+    });
+    expect(aoSalvar).not.toHaveBeenCalled();
+    expect(within(cartao).getByText('Explique a ressalva no campo Observações.')).toBeTruthy();
+    fireEvent.change(within(cartao).getByRole('textbox', { name: 'Observações' }), { target: { value: 'Postura ainda insegura' } });
+    await act(async () => {
+      fireEvent.click(within(cartao).getByRole('button', { name: 'Salvar Avaliação' }));
+    });
+    expect((aoSalvar.mock.calls[0] as unknown as [Avaliacao])[0]).toMatchObject({
+      apto: 'Sim, apto com ressalva', observacoes: 'Postura ainda insegura', totalPontos: 10,
+    });
+  });
+
   it('ausente desabilita as notas e libera o salvar direto', async () => {
     const aoSalvar = renderizar(comCandidatos());
     const cartao = document.querySelector('[data-candidato="c2@x.com"]') as HTMLElement;

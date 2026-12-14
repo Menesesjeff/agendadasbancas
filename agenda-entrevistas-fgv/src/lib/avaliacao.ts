@@ -9,10 +9,18 @@ import type { Reserva, Slot } from './types';
 export const PRESENTE = 'Sim, presente';
 export const AUSENTE = 'Não, ausente';
 export const APTO = 'Sim, apto';
+export const APTO_RESSALVA = 'Sim, apto com ressalva';
 export const NAO_APTO = 'Não, não-apto';
 
+/** Pareceres válidos, na ordem do ranking. */
+export const PARECERES = [APTO, APTO_RESSALVA, NAO_APTO] as const;
+
 export type Presenca = typeof PRESENTE | typeof AUSENTE;
-export type Parecer = typeof APTO | typeof NAO_APTO;
+export type Parecer = (typeof PARECERES)[number];
+
+export function ehParecer(valor: unknown): valor is Parecer {
+  return (PARECERES as readonly unknown[]).includes(valor);
+}
 
 export const CRITERIOS = [
   { coluna: 'Crit1_AnalisePedagogica', titulo: 'Análise pedagógica e tomada de decisão' },
@@ -157,7 +165,10 @@ export function validarRascunho(r: RascunhoAvaliacao): string[] {
       erros.push(`Dê uma nota de 0 a 3 em "${c.titulo}".`);
     }
   });
-  if (r.apto !== APTO && r.apto !== NAO_APTO) erros.push('Informe o parecer final (apto ou não-apto).');
+  if (!ehParecer(r.apto)) erros.push('Informe o parecer final (apto, apto com ressalva ou não-apto).');
+  else if (r.apto === APTO_RESSALVA && !r.observacoes.trim()) {
+    erros.push('Explique a ressalva no campo Observações.');
+  }
   return erros;
 }
 
@@ -219,19 +230,26 @@ export function indexarAvaliacoes(lista: Avaliacao[]): Map<string, Avaliacao> {
 // Status do candidato
 // ---------------------------------------------------------------------------
 
-export type StatusCandidato = 'pendente' | 'apto' | 'nao-apto' | 'ausente';
+export type StatusCandidato = 'pendente' | 'apto' | 'apto-ressalva' | 'nao-apto' | 'ausente';
 
 export function statusCandidato(av?: Avaliacao): StatusCandidato {
   if (!av) return 'pendente';
   if (av.presente === AUSENTE) return 'ausente';
-  return av.apto === APTO ? 'apto' : 'nao-apto';
+  if (av.apto === APTO) return 'apto';
+  return av.apto === APTO_RESSALVA ? 'apto-ressalva' : 'nao-apto';
 }
+
+const ROTULO_PARECER: Record<'apto' | 'apto-ressalva' | 'nao-apto', string> = {
+  apto: 'Apto',
+  'apto-ressalva': 'Apto com ressalva',
+  'nao-apto': 'Não-apto',
+};
 
 export function rotuloStatus(av?: Avaliacao): string {
   const st = statusCandidato(av);
   if (st === 'pendente') return 'Pendente';
   if (st === 'ausente') return 'Ausente';
-  return `Avaliado • ${st === 'apto' ? 'Apto' : 'Não-apto'} (${av!.totalPontos}/${PONTUACAO_MAXIMA})`;
+  return `Avaliado • ${ROTULO_PARECER[st]} (${av!.totalPontos}/${PONTUACAO_MAXIMA})`;
 }
 
 // ---------------------------------------------------------------------------
@@ -306,13 +324,14 @@ export interface LinhaRanking {
 
 function pesoStatus(l: Omit<LinhaRanking, 'posicao'>): number {
   if (l.status === 'apto') return 0;
-  if (l.status === 'nao-apto') return 1;
-  if (l.status === 'ausente') return 2;
-  return 3; // pendente
+  if (l.status === 'apto-ressalva') return 1;
+  if (l.status === 'nao-apto') return 2;
+  if (l.status === 'ausente') return 3;
+  return 4; // pendente
 }
 
 /**
- * Ranking consolidado: (1) "Sim, apto" primeiro, (2) TotalPontos decrescente,
+ * Ranking consolidado: (1) "Sim, apto", depois "apto com ressalva", depois não-apto, (2) TotalPontos decrescente,
  * (3) ChaveVideo decrescente como desempate. Pendentes ficam no fim.
  */
 export function montarRanking(candidatos: MapaCandidatos, avaliacoes: Avaliacao[]): LinhaRanking[] {
@@ -382,21 +401,24 @@ export interface KpisResultados {
   presentes: number;
   ausentes: number;
   aptos: number;
+  aptosRessalva: number;
   naoAptos: number;
 }
 
 export function kpisResultados(linhas: LinhaRanking[]): KpisResultados {
   const conta = (s: StatusCandidato) => linhas.filter((l) => l.status === s).length;
   const aptos = conta('apto');
+  const aptosRessalva = conta('apto-ressalva');
   const naoAptos = conta('nao-apto');
   const ausentes = conta('ausente');
   return {
     total: linhas.length,
-    avaliados: aptos + naoAptos + ausentes,
+    avaliados: aptos + aptosRessalva + naoAptos + ausentes,
     pendentes: conta('pendente'),
-    presentes: aptos + naoAptos,
+    presentes: aptos + aptosRessalva + naoAptos,
     ausentes,
     aptos,
+    aptosRessalva,
     naoAptos,
   };
 }

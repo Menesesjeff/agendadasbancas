@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aplicarAvaliacao,
   APTO,
+  APTO_RESSALVA,
   AUSENTE,
   calcularTotal,
   chaveAvaliacao,
@@ -68,6 +69,15 @@ describe('nota e regra do ausente', () => {
     expect(faltando).toHaveLength(4); // chave do vídeo, 2 critérios inválidos, parecer
     expect(validarRascunho(completo([0, 1, 2, 3, 0]))).toEqual([]);
   });
+
+  it('apto com ressalva exige explicação nas Observações', () => {
+    const semExplicacao = { ...completo([2, 2, 2, 2, 2], APTO_RESSALVA), observacoes: '   ' };
+    expect(validarRascunho(semExplicacao)).toEqual(['Explique a ressalva no campo Observações.']);
+    expect(validarRascunho(completo([2, 2, 2, 2, 2], APTO_RESSALVA))).toEqual([]);
+    expect(montarAvaliacao(ctx(), completo([2, 2, 2, 2, 2], APTO_RESSALVA)).apto).toBe('Sim, apto com ressalva');
+    // Ausente continua 0 pontos e não-apto, mesmo se marcaram ressalva antes.
+    expect(montarAvaliacao(ctx(), { ...completo([2, 2, 2, 2, 2], APTO_RESSALVA), presente: AUSENTE }).apto).toBe(NAO_APTO);
+  });
 });
 
 describe('prevenção de duplicidade (Grupo + EmailCandidato)', () => {
@@ -101,6 +111,7 @@ describe('ranking consolidado', () => {
       { nome: 'Davi', email: 'd@x.com' },
       { nome: 'Eva', email: 'e@x.com' },
       { nome: 'Fábio', email: 'f@x.com' },
+      { nome: 'Gil', email: 'g@x.com' },
     ],
   };
   const avaliacoes: Avaliacao[] = [
@@ -109,18 +120,19 @@ describe('ranking consolidado', () => {
     av('d@x.com', 'PI G2', completo([2, 2, 2, 2, 2], APTO, 4), 'Davi'), // 10 apto, vídeo 4 (desempate)
     av('e@x.com', 'PI G2', { ...RASCUNHO_VAZIO, presente: AUSENTE }, 'Eva'),
     av('f@x.com', 'PI G2', completo([3, 3, 3, 3, 2], APTO, 1), 'Fábio'), // 14 apto
+    av('g@x.com', 'PI G2', completo([3, 3, 3, 3, 3], APTO_RESSALVA, 4), 'Gil'), // 15 com ressalva
   ];
   const ranking = montarRanking(candidatos, avaliacoes);
 
-  it('aptos primeiro, depois pontos (desc) e chave do vídeo (desc); pendentes no fim', () => {
-    expect(ranking.map((l) => l.candidato)).toEqual(['Fábio', 'Davi', 'Bia', 'Ana', 'Eva', 'Caio']);
-    expect(ranking.map((l) => l.posicao)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(ranking.map((l) => l.status)).toEqual(['apto', 'apto', 'apto', 'nao-apto', 'ausente', 'pendente']);
+  it('aptos, depois aptos com ressalva, depois não-aptos; dentro de cada um, pontos (desc) e chave do vídeo (desc); pendentes no fim', () => {
+    expect(ranking.map((l) => l.candidato)).toEqual(['Fábio', 'Davi', 'Bia', 'Gil', 'Ana', 'Eva', 'Caio']);
+    expect(ranking.map((l) => l.posicao)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(ranking.map((l) => l.status)).toEqual(['apto', 'apto', 'apto', 'apto-ressalva', 'nao-apto', 'ausente', 'pendente']);
   });
 
   it('indicadores e filtros', () => {
-    expect(kpisResultados(ranking)).toEqual({ total: 6, avaliados: 5, pendentes: 1, presentes: 4, ausentes: 1, aptos: 3, naoAptos: 1 });
-    expect(filtrarRanking(ranking, { uf: 'PI', grupo: '', status: '' })).toHaveLength(3);
+    expect(kpisResultados(ranking)).toEqual({ total: 7, avaliados: 6, pendentes: 1, presentes: 5, ausentes: 1, aptos: 3, aptosRessalva: 1, naoAptos: 1 });
+    expect(filtrarRanking(ranking, { uf: 'PI', grupo: '', status: '' })).toHaveLength(4);
     expect(filtrarRanking(ranking, { uf: '', grupo: 'al g1', status: 'pendente' }).map((l) => l.candidato)).toEqual(['Caio']);
   });
 
@@ -135,6 +147,7 @@ describe('ranking consolidado', () => {
     expect(rotuloStatus(avaliacoes[1])).toBe('Avaliado • Apto (10/15)');
     expect(rotuloStatus(avaliacoes[0])).toBe('Avaliado • Não-apto (15/15)');
     expect(rotuloStatus(avaliacoes[3])).toBe('Ausente');
+    expect(rotuloStatus(avaliacoes[5])).toBe('Avaliado • Apto com ressalva (15/15)');
     expect(statusCandidato(avaliacoes[3])).toBe('ausente');
   });
 });
