@@ -14,4 +14,6 @@ export const CONFIG = {
   appsScriptUrl: urlAmbiente || (import.meta.env.MODE === 'test' ? '' : APPS_SCRIPT_URL_PADRAO),
   verificarSenha: criarVerificadorSenha(senhaAmbiente),
   intervaloSyncMs: 30000,
+  /** Página de consulta do candidato (#/candidato). false = mostra só o aviso de consulta encerrada. */
+  consultaCandidatoAberta: false,
 };

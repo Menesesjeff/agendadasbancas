@@ -242,6 +242,9 @@ exige `ADMIN_TOKEN` configurado com a senha da coordenação.
 
 ## 8. Página de consulta do candidato
 
+> **Status atual: encerrada.** O app mostra só o aviso "A consulta de bancas está encerrada." e o script recusa a consulta.
+> Para reabrir: no app, `consultaCandidatoAberta: true` em `src/config.ts` (e publicar); no Apps Script, propriedade do script `CONSULTA_CANDIDATOS = aberta`.
+
 Link para enviar aos candidatos: **https://menesesjeff.github.io/agendadasbancas/candidato**
 (endereço curto, sem `#`, que abre a página `#/candidato`)
 
@@ -253,6 +256,12 @@ O candidato digita o e-mail de inscrição e vê:
 
 A consulta (`GET ?action=candidato&email=`) devolve **só os dados desse e-mail**: sem notas,
 avaliações ou nomes de avaliadores. Os dados vêm das abas `Grupos_Lote` e `Candidatos`.
+
+## 9. Proteções do script
+
+- **Fórmulas:** textos enviados pelo app que começam com `=`, `+`, `-` ou `@` são gravados como texto puro (com apóstrofo), nunca como fórmula. E-mails que começam com esses caracteres são recusados.
+- **Tamanho:** nome até 120 caracteres; Observações até 2.000. O app já limita os campos; o script recusa o que passar disso.
+- **Senha da coordenação:** depois de 10 tentativas erradas seguidas, o script recusa a senha (mesmo a certa) por 15 minutos. Usa o `CacheService` do Apps Script, sem permissão extra.
 
 ## Regras de negócio
 

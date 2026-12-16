@@ -45,6 +45,7 @@ export const Identificacao = forwardRef<HTMLElement, Props>(function Identificac
           <input
             type="text"
             name="nome"
+            maxLength={120}
             autoComplete="name"
             required
             value={participante.nome}

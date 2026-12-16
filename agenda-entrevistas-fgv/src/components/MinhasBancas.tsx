@@ -244,6 +244,7 @@ export function FichaAvaliacao({
           value={r.observacoes}
           onChange={(e) => setR({ ...r, observacoes: e.target.value })}
           rows={3}
+          maxLength={2000}
           aria-label="Observações"
           aria-required={ressalva}
           placeholder={ressalva ? 'Descreva a ressalva (obrigatório)' : 'Comentários sobre o desempenho do candidato (opcional)'}

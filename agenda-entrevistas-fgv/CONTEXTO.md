@@ -17,7 +17,7 @@ e a **coordenação** acompanha tudo e gera o ranking.
 - **Instalação no celular (PWA):** no iPhone, *Compartilhar → Adicionar à Tela de Início*. No Android, botão **"Instalar App no Celular"**.
 
 ## 2. Stack
-React 18 + TypeScript + Tailwind CSS 4 + Vite 6. Testes com Vitest (13 arquivos, **138 testes**). Excel com SheetJS (`xlsx`).
+React 18 + TypeScript + Tailwind CSS 4 + Vite 6. Testes com Vitest (13 arquivos, **144 testes**). Excel com SheetJS (`xlsx`).
 Backend: Google Apps Script (`scripts/Code.gs`) publicado como App da Web.
 
 | Arquivo | Conteúdo |
@@ -65,6 +65,7 @@ Cada banca tem 2 avaliadores e até 5 candidatos.
 - Cada avaliador só recebe do servidor os candidatos e as avaliações das próprias bancas.
 
 ## 6. Página dos candidatos
+- **Status: encerrada.** A página mostra só "A consulta de bancas está encerrada." Para reabrir: `consultaCandidatoAberta: true` em `src/config.ts` e a propriedade `CONSULTA_CANDIDATOS = aberta` no Apps Script.
 - Título: **"Consulte sua banca de entrevista"**. O candidato digita o e-mail e vê dia, horário, grupo, banca, nome da reunião e o botão do Teams (ou o aviso de que o link vem no convite).
 - Não mostra notas nem dados de outras pessoas.
 - Se a planilha demorar, tenta de novo sozinha (3 tentativas, mensagem "Consultando… tentando de novo").
@@ -107,6 +108,7 @@ Abas (o `Code.gs` cria as que faltarem):
 - Sem cache no script (só cerca de 100 candidatos).
 
 ## 11. Cuidados
+- O script grava textos que começam com `=`, `+`, `-` ou `@` como texto puro (não vira fórmula), limita nome a 120 e Observações a 2.000 caracteres, e bloqueia a senha da coordenação por 15 minutos após 10 erros seguidos.
 - Para atualizar o script: *Implantar → Gerenciar implantações → Editar → Nova versão* (mantém a URL). **"Nova implantação" muda a URL.**
 - **Nunca apague a planilha**: o script está dentro dela.
 - O repositório precisa continuar **público** para o GitHub Pages gratuito funcionar.
