@@ -58,6 +58,7 @@ function criarPlanilha() {
 function carregarCodeGs(props: Record<string, string> = {}, locale?: string) {
   const planilha = criarPlanilha();
   let uuid = 0;
+  const cache: Record<string, string> = {};
   const sandbox: Record<string, unknown> = {
     SpreadsheetApp: {
       getActiveSpreadsheet: () => (locale ? { ...planilha.ss, getSpreadsheetLocale: () => locale } : planilha.ss),
@@ -72,6 +73,7 @@ function carregarCodeGs(props: Record<string, string> = {}, locale?: string) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k: string) => props[k] ?? null }) },
     MailApp: { getRemainingDailyQuota: () => 100, sendEmail() {} },
     Utilities: { getUuid: () => `u${++uuid}` },
+    CacheService: { getScriptCache: () => ({ get: (k: string) => cache[k] ?? null, put: (k: string, v: string) => { cache[k] = v; } }) },
     Logger: { log() {} },
   };
   vm.createContext(sandbox);
@@ -370,5 +372,47 @@ describe('scripts/Code.gs — consulta do candidato', () => {
     const gs = carregarCodeGs({});
     expect(gs.get({ action: 'candidato', email: 'ninguem@x.com' })).toEqual({ ok: true, bancas: [] });
     expect(gs.get({ action: 'candidato', email: 'xx' }).ok).toBe(false);
+  });
+});
+
+describe('scripts/Code.gs — segurança', () => {
+  let gs: ReturnType<typeof carregarCodeGs>;
+
+  beforeEach(() => {
+    gs = carregarCodeGs({ ADMIN_TOKEN: 'segredo' });
+    (gs.sandbox.configurar as () => void)();
+    gs.abas.Candidatos.linhas.push(['AL G1', 'Cand Um', 'cand1@x.com']);
+  });
+
+  it('texto que começa com = + - @ é gravado como texto, não como fórmula', () => {
+    gs.post({ action: 'reserve', nome: '=IMPORTXML("http://x.com";"//a")', email: 'ana@fgv.br', slotIds: ['SLOT-001'] });
+    const reserva = gs.abas.Reservas.linhas[1];
+    expect(reserva[9]).toBe('\'=IMPORTXML("http://x.com";"//a")');
+    gs.post({ action: 'salvarAvaliacao', avaliacao: ficha({ observacoes: '+HYPERLINK("http://x.com")', avaliadorNome: '@Ana' }) });
+    const linha = gs.abas.Avaliacoes.linhas[1];
+    expect(linha[6]).toBe("'@Ana");
+    expect(linha[16]).toBe('\'+HYPERLINK("http://x.com")');
+    const agenda = gs.abas.Agenda_Teams.linhas.find((l) => l[0] === 'SLOT-001')!;
+    expect(String(agenda[9]).startsWith("'=")).toBe(true);
+  });
+
+  it('recusa e-mail que começa com caractere de fórmula e textos longos demais', () => {
+    expect(gs.post({ action: 'reserve', nome: 'Ana Lima', email: '=a@fgv.br', slotIds: ['SLOT-001'] }).error).toBe('E-mail inválido.');
+    expect(gs.post({ action: 'reserve', nome: 'A'.repeat(121), email: 'ana@fgv.br', slotIds: ['SLOT-001'] }).error).toMatch(/Nome muito longo/);
+    gs.post({ action: 'reserve', nome: 'Ana Lima', email: 'ana@fgv.br', slotIds: ['SLOT-001'] });
+    const longa = gs.post({ action: 'salvarAvaliacao', avaliacao: ficha({ observacoes: 'x'.repeat(2001) }) });
+    expect(longa.error).toMatch(/Observações muito longas/);
+    expect(gs.post({ action: 'salvarAvaliacao', avaliacao: ficha({ observacoes: 'x'.repeat(2000) }) }).ok).toBe(true);
+  });
+
+  it('bloqueia a senha da coordenação por 15 minutos após 10 erros', () => {
+    for (let i = 0; i < 10; i++) expect(gs.post({ action: 'resultados', token: `chute${i}` }).error).toBe('Não autorizado.');
+    expect(gs.post({ action: 'resultados', token: 'segredo' }).error).toMatch(/Muitas tentativas/);
+    expect(gs.post({ action: 'delete', id: 'x', token: 'segredo' }).error).toMatch(/Muitas tentativas/);
+  });
+
+  it('senha certa continua funcionando depois de poucos erros', () => {
+    gs.post({ action: 'resultados', token: 'errada' });
+    expect(gs.post({ action: 'resultados', token: 'segredo' }).ok).toBe(true);
   });
 });

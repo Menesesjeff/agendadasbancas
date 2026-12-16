@@ -17,7 +17,7 @@ e a **coordenação** acompanha tudo e gera o ranking.
 - **Instalação no celular (PWA):** no iPhone, *Compartilhar → Adicionar à Tela de Início*. No Android, botão **"Instalar App no Celular"**.
 
 ## 2. Stack
-React 18 + TypeScript + Tailwind CSS 4 + Vite 6. Testes com Vitest (13 arquivos, **138 testes**). Excel com SheetJS (`xlsx`).
+React 18 + TypeScript + Tailwind CSS 4 + Vite 6. Testes com Vitest (13 arquivos, **142 testes**). Excel com SheetJS (`xlsx`).
 Backend: Google Apps Script (`scripts/Code.gs`) publicado como App da Web.
 
 | Arquivo | Conteúdo |
@@ -107,6 +107,7 @@ Abas (o `Code.gs` cria as que faltarem):
 - Sem cache no script (só cerca de 100 candidatos).
 
 ## 11. Cuidados
+- O script grava textos que começam com `=`, `+`, `-` ou `@` como texto puro (não vira fórmula), limita nome a 120 e Observações a 2.000 caracteres, e bloqueia a senha da coordenação por 15 minutos após 10 erros seguidos.
 - Para atualizar o script: *Implantar → Gerenciar implantações → Editar → Nova versão* (mantém a URL). **"Nova implantação" muda a URL.**
 - **Nunca apague a planilha**: o script está dentro dela.
 - O repositório precisa continuar **público** para o GitHub Pages gratuito funcionar.

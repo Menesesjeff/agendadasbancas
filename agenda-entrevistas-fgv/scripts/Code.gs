@@ -73,6 +73,10 @@ var APTO = 'Sim, apto';
 var APTO_RESSALVA = 'Sim, apto com ressalva';
 var NAO_APTO = 'Não, não-apto';
 var N_CRITERIOS = 5;
+var LIMITE_NOME = 120; // caracteres
+var LIMITE_OBSERVACOES = 2000; // caracteres
+var MAX_FALHAS_SENHA = 10; // tentativas erradas seguidas antes do bloqueio
+var BLOQUEIO_SENHA_S = 900; // 15 minutos
 var NOTA_MAX = 3;
 var ABA_AGENDA = 'Agenda_Teams';
 var CAB_AGENDA = [
@@ -214,6 +218,35 @@ function lerReservas_() {
 // ----------------------------------------------------------------------------
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+function emailValido_(email) {
+  return email.length <= 254 && EMAIL_RE.test(email) && !/^[=+\-@]/.test(email);
+}
+
+// ----------------------------------------------------------------------------
+// Segurança
+// ----------------------------------------------------------------------------
+/** Texto que começa com = + - @ viraria fórmula na planilha: grava como texto puro (apóstrofo). */
+function celulaSegura_(v) {
+  return typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+}
+
+function linhaSegura_(linha) {
+  return linha.map(celulaSegura_);
+}
+
+/**
+ * Confere a senha da coordenação. Depois de MAX_FALHAS_SENHA erros seguidos,
+ * recusa novas tentativas por 15 minutos. Devolve null se a senha estiver certa.
+ */
+function erroSenha_(token, esperado) {
+  var cache = CacheService.getScriptCache();
+  var falhas = Number(cache.get('falhas-senha') || 0);
+  if (falhas >= MAX_FALHAS_SENHA) return 'Muitas tentativas com senha errada. Aguarde 15 minutos e tente de novo.';
+  if (String(token || '') === esperado) return null;
+  cache.put('falhas-senha', String(falhas + 1), BLOQUEIO_SENHA_S);
+  return 'Não autorizado.';
+}
+
 function chaveFaixa_(slotId) {
   var s = SLOTS[slotId];
   return s ? s.dia.id + '|' + s.faixa.id : null;
@@ -224,7 +257,8 @@ function reservar_(corpo) {
   var email = String(corpo.email || '').trim().toLowerCase();
   var slotIds = corpo.slotIds instanceof Array ? corpo.slotIds : [];
   if (nome.length < 5) return { ok: false, error: 'Nome completo obrigatório.' };
-  if (!EMAIL_RE.test(email)) return { ok: false, error: 'E-mail inválido.' };
+  if (nome.length > LIMITE_NOME) return { ok: false, error: 'Nome muito longo (máximo ' + LIMITE_NOME + ' caracteres).' };
+  if (!emailValido_(email)) return { ok: false, error: 'E-mail inválido.' };
   if (slotIds.length === 0) return { ok: false, error: 'Nenhum horário selecionado.' };
 
   var reservas = lerReservas_(); // leitura DENTRO do lock = revalidação real
@@ -261,7 +295,7 @@ function reservar_(corpo) {
     meusSlots[id] = true;
     minhasFaixas[chave] = true;
     aceitas.push(nova);
-    linhas.push([nova.id, agora, id, s.dia.data, s.dia.semana, s.faixa.label, s.banca, s.estado, s.grupo, nome, email]);
+    linhas.push(linhaSegura_([nova.id, agora, id, s.dia.data, s.dia.semana, s.faixa.label, s.banca, s.estado, s.grupo, nome, email]));
   }
 
   if (linhas.length > 0) {
@@ -277,7 +311,8 @@ function reservar_(corpo) {
 
 function remover_(corpo) {
   var esperado = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
-  if (esperado && String(corpo.token || '') !== esperado) return { ok: false, error: 'Não autorizado.' };
+  var erro = esperado ? erroSenha_(corpo.token, esperado) : null;
+  if (erro) return { ok: false, error: erro };
   var id = String(corpo.id || '');
   var sh = aba_();
   var n = sh.getLastRow() - 1;
@@ -374,7 +409,7 @@ function atualizarAgendaTeams_(reservas) {
   var sh = abaComCabecalho_(ABA_AGENDA, CAB_AGENDA);
   var ultima = sh.getLastRow();
   if (ultima > 1) sh.getRange(2, 1, ultima - 1, CAB_AGENDA.length).clearContent();
-  sh.getRange(2, 1, linhas.length, linhas[0].length).setValues(linhas);
+  sh.getRange(2, 1, linhas.length, linhas[0].length).setValues(linhas.map(linhaSegura_));
   var formulas = [];
   var sep = separadorFormula_();
   for (var i = 0; i < linhas.length; i++) {
@@ -681,7 +716,11 @@ function salvarAvaliacao_(corpo) {
   if (!s || s.estado === 'Livre') return { ok: false, error: 'Banca inválida para avaliação.' };
   var grupo = normalizarGrupo_(rotuloSlot_(s));
   if (a.grupo && normalizarGrupo_(a.grupo) !== grupo) return { ok: false, error: 'O grupo não corresponde à banca.' };
-  if (!EMAIL_RE.test(avaliadorEmail)) return { ok: false, error: 'E-mail do avaliador inválido.' };
+  if (!emailValido_(avaliadorEmail)) return { ok: false, error: 'E-mail do avaliador inválido.' };
+  if (avaliadorNome.length > LIMITE_NOME) return { ok: false, error: 'Nome muito longo (máximo ' + LIMITE_NOME + ' caracteres).' };
+  if (texto_(a.observacoes).length > LIMITE_OBSERVACOES) {
+    return { ok: false, error: 'Observações muito longas (máximo ' + LIMITE_OBSERVACOES + ' caracteres).' };
+  }
 
   var reservas = lerReservas_();
   var reservou = reservas.some(function (r) { return r.slotId === slotId && r.email === avaliadorEmail; });
@@ -729,8 +768,8 @@ function salvarAvaliacao_(corpo) {
   for (var k = 0; k < existentes.length; k++) {
     if (existentes[k].grupo === grupo && existentes[k].emailCandidato === emailCand) alvo = existentes[k];
   }
-  if (alvo) sh.getRange(alvo.linha, 1, 1, CAB_AVALIACOES.length).setValues([linha]);
-  else sh.getRange(sh.getLastRow() + 1, 1, 1, CAB_AVALIACOES.length).setValues([linha]);
+  if (alvo) sh.getRange(alvo.linha, 1, 1, CAB_AVALIACOES.length).setValues([linhaSegura_(linha)]);
+  else sh.getRange(sh.getLastRow() + 1, 1, 1, CAB_AVALIACOES.length).setValues([linhaSegura_(linha)]);
   sh.getRange(alvo ? alvo.linha : sh.getLastRow(), 1, 1, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
 
   var salva = {
@@ -751,7 +790,8 @@ function salvarAvaliacao_(corpo) {
 function resultados_(corpo) {
   var esperado = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
   if (!esperado) return { ok: false, error: 'Configure a propriedade ADMIN_TOKEN no Apps Script para liberar os resultados.' };
-  if (String(corpo.token || '') !== esperado) return { ok: false, error: 'Não autorizado.' };
+  var erro = erroSenha_(corpo.token, esperado);
+  if (erro) return { ok: false, error: erro };
   return { ok: true, candidatos: lerCandidatos_(), avaliacoes: semLinha_(lerAvaliacoes_()) };
 }
 

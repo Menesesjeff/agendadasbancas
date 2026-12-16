@@ -254,6 +254,12 @@ O candidato digita o e-mail de inscrição e vê:
 A consulta (`GET ?action=candidato&email=`) devolve **só os dados desse e-mail**: sem notas,
 avaliações ou nomes de avaliadores. Os dados vêm das abas `Grupos_Lote` e `Candidatos`.
 
+## 9. Proteções do script
+
+- **Fórmulas:** textos enviados pelo app que começam com `=`, `+`, `-` ou `@` são gravados como texto puro (com apóstrofo), nunca como fórmula. E-mails que começam com esses caracteres são recusados.
+- **Tamanho:** nome até 120 caracteres; Observações até 2.000. O app já limita os campos; o script recusa o que passar disso.
+- **Senha da coordenação:** depois de 10 tentativas erradas seguidas, o script recusa a senha (mesmo a certa) por 15 minutos. Usa o `CacheService` do Apps Script, sem permissão extra.
+
 ## Regras de negócio
 
 | # | Regra | Onde está |
