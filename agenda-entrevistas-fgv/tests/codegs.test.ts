@@ -344,7 +344,7 @@ describe('scripts/Code.gs — nomes separados por vírgula', () => {
 
 describe('scripts/Code.gs — consulta do candidato', () => {
   it('devolve só o horário, a banca e o link do próprio e-mail (sem notas nem avaliadores)', () => {
-    const gs = carregarCodeGs({});
+    const gs = carregarCodeGs({ CONSULTA_CANDIDATOS: 'aberta' });
     gs.post({ action: 'reserve', nome: 'Ana Lima', email: 'ana@fgv.br', slotIds: ['SLOT-006'] });
     gs.get({ action: 'list' });
     const linha = gs.abas.Grupos_Lote.linhas.find((l) => l[0] === 'AL G6')!;
@@ -369,9 +369,14 @@ describe('scripts/Code.gs — consulta do candidato', () => {
   });
 
   it('e-mail que não está em nenhum grupo volta sem bancas; e-mail inválido dá erro', () => {
-    const gs = carregarCodeGs({});
+    const gs = carregarCodeGs({ CONSULTA_CANDIDATOS: 'aberta' });
     expect(gs.get({ action: 'candidato', email: 'ninguem@x.com' })).toEqual({ ok: true, bancas: [] });
     expect(gs.get({ action: 'candidato', email: 'xx' }).ok).toBe(false);
+  });
+
+  it('sem CONSULTA_CANDIDATOS = aberta, a consulta fica encerrada', () => {
+    const gs = carregarCodeGs({});
+    expect(gs.get({ action: 'candidato', email: 'c1@x.com' })).toEqual({ ok: false, error: 'Consulta encerrada.' });
   });
 });
 

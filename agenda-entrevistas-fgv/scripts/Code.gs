@@ -150,7 +150,13 @@ function doGet(e) {
       return json_({ ok: true, reservas: reservas, candidatos: dados.candidatos, links: dados.links, avaliacoes: dados.avaliacoes });
     }
     if (acao === 'ping') return json_({ ok: true, ts: new Date().toISOString() });
-    if (acao === 'candidato') return json_(consultarCandidato_(String((e.parameter && e.parameter.email) || '')));
+    if (acao === 'candidato') {
+      // Consulta do candidato: só funciona com a propriedade do script CONSULTA_CANDIDATOS = aberta.
+      if (PropertiesService.getScriptProperties().getProperty('CONSULTA_CANDIDATOS') !== 'aberta') {
+        return json_({ ok: false, error: 'Consulta encerrada.' });
+      }
+      return json_(consultarCandidato_(String((e.parameter && e.parameter.email) || '')));
+    }
     return json_({ ok: false, error: 'Ação desconhecida: ' + acao });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message ? err.message : err) });

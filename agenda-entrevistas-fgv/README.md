@@ -242,6 +242,9 @@ exige `ADMIN_TOKEN` configurado com a senha da coordenação.
 
 ## 8. Página de consulta do candidato
 
+> **Status atual: encerrada.** O app mostra só o aviso "A consulta de bancas está encerrada." e o script recusa a consulta.
+> Para reabrir: no app, `consultaCandidatoAberta: true` em `src/config.ts` (e publicar); no Apps Script, propriedade do script `CONSULTA_CANDIDATOS = aberta`.
+
 Link para enviar aos candidatos: **https://menesesjeff.github.io/agendadasbancas/candidato**
 (endereço curto, sem `#`, que abre a página `#/candidato`)
 

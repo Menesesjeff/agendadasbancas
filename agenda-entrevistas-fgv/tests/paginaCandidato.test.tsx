@@ -13,7 +13,7 @@ async function consultarCom(resposta: BancaCandidato[] | Error, email = 'carla@x
     if (resposta instanceof Error) throw resposta;
     return resposta;
   });
-  render(<PaginaCandidato consultar={consultar} esperasMs={[1, 1]} />);
+  render(<PaginaCandidato consultar={consultar} esperasMs={[1, 1]} aberta />);
   fireEvent.change(screen.getByPlaceholderText('nome@exemplo.com'), { target: { value: email } });
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Consultar meu horário' }));
@@ -93,7 +93,7 @@ describe('nova tentativa automática', () => {
       if (chamadas < 3) throw new Error('Service invoked too many times');
       return [banca];
     });
-    render(<PaginaCandidato consultar={consultar} esperasMs={[1, 1]} />);
+    render(<PaginaCandidato consultar={consultar} esperasMs={[1, 1]} aberta />);
     fireEvent.change(screen.getByPlaceholderText('nome@exemplo.com'), { target: { value: 'carla@x.com' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Consultar meu horário' }));
@@ -106,7 +106,7 @@ describe('nova tentativa automática', () => {
 
   it('só mostra o aviso de erro depois das 3 tentativas', async () => {
     const consultar = vi.fn(async () => Promise.reject(new Error('rede')));
-    render(<PaginaCandidato consultar={consultar} esperasMs={[1, 1]} />);
+    render(<PaginaCandidato consultar={consultar} esperasMs={[1, 1]} aberta />);
     fireEvent.change(screen.getByPlaceholderText('nome@exemplo.com'), { target: { value: 'carla@x.com' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Consultar meu horário' }));
@@ -114,5 +114,16 @@ describe('nova tentativa automática', () => {
     });
     expect(consultar).toHaveBeenCalledTimes(3);
     expect(screen.getByRole('alert').textContent).toMatch(/Não foi possível consultar/);
+  });
+});
+
+describe('consulta encerrada', () => {
+  it('mostra só o aviso, sem formulário e sem consultar a planilha', () => {
+    const consultar = vi.fn();
+    render(<PaginaCandidato consultar={consultar} aberta={false} />);
+    expect(screen.getByText('A consulta de bancas está encerrada.')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Consultar meu horário' })).toBeNull();
+    expect(consultar).not.toHaveBeenCalled();
   });
 });
